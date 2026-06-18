@@ -1,3 +1,19 @@
+/* ==========================================================================
+   NPS Console — Shell Skin
+   外壳 / 侧栏 / 顶栏 / 卡片(ibox) / 仪表盘 / 模态框 / 警告 / 登录 / 页脚 / 滚动条
+   遵循 DESIGN.md。纯样式，不改任何结构/JS 钩子。本表加载于 style.css 之后。
+   ========================================================================== */
+
+/* -------------------------------------------------------------------------
+   1. 基础排版与背景
+   ------------------------------------------------------------------------- */
+body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.01em;
+}
+
 body,
 #page-wrapper,
 .gray-bg,
@@ -6,6 +22,57 @@ body,
     color: var(--text);
 }
 
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    color: var(--color);
+}
+
+a {
+    color: var(--c-primary);
+    transition: color 0.15s ease;
+}
+
+a:hover,
+a:focus {
+    color: var(--btn-primary-hover);
+}
+
+/* 技术值统一等宽字体 */
+code, kbd, pre, samp,
+.nps-copy-pane,
+.detail-view code {
+    font-family: var(--font-mono);
+}
+
+/* -------------------------------------------------------------------------
+   2. 滚动条
+   ------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--base-color);
+    border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover-color);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--base-color) transparent;
+}
+
+/* -------------------------------------------------------------------------
+   3. 布局壳
+   ------------------------------------------------------------------------- */
 .page-content .row.tile {
     padding: 20px 5px 35px 5px;
     position: absolute;
@@ -37,30 +104,133 @@ body,
     bottom: 40px;
 }
 
-.nps-form-shell,
-.nps-list-shell,
-.login-card,
-.modal-content {
+/* -------------------------------------------------------------------------
+   4. 侧栏 (Sidebar) —— 深石板渐变，明暗统一
+   ------------------------------------------------------------------------- */
+.navbar-static-side,
+.navbar-default.navbar-static-side {
+    background: linear-gradient(180deg, var(--sidebar-bg-start) 0%, var(--sidebar-bg-end) 100%);
+    border-right: 1px solid var(--sidebar-border);
+}
+
+body.fixed-nav #wrapper .navbar-static-side,
+body.fixed-nav.fixed-nav-basic #wrapper .navbar-static-side {
+    background: linear-gradient(180deg, var(--sidebar-bg-start) 0%, var(--sidebar-bg-end) 100%);
+}
+
+/* 顶部品牌 / 资料区 */
+.nav-header {
+    background: transparent;
+    border-bottom: 1px solid var(--sidebar-border);
+    padding: 22px 16px;
+}
+
+.nav-header a,
+.nav-header strong,
+#nps-profile-name {
+    color: var(--sidebar-text-strong);
+}
+
+.nav-header .text-muted,
+#nps-profile-role {
+    color: var(--sidebar-text) !important;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+}
+
+/* 头像化 */
+.profile-element {
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-element > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--sidebar-active-bg);
+    box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35);
+    flex: 0 0 auto;
+}
+
+#nps-profile-icon,
+.profile-element .fa-user,
+.profile-element .fa-user-cog {
+    color: var(--sidebar-active);
+    font-size: 20px !important;
+}
+
+/* 导航项 */
+.nav.metismenu > li {
+    margin: 1px 10px;
+}
+
+.navbar-static-side .nav > li > a,
+.navbar-default .nav > li > a {
+    color: var(--sidebar-text);
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar-default .nav > li > a:hover,
+.navbar-default .nav > li > a:focus,
+.navbar-static-side .nav > li > a:hover,
+.navbar-static-side .nav > li > a:focus {
+    background-color: var(--sidebar-hover-bg);
+    color: var(--sidebar-text-strong);
+    opacity: 1;
+}
+
+/* 激活态：左指示条 + 柔底 + teal 文字 */
+.navbar-static-side .nav > li.active,
+.nav.metismenu > li.active {
+    background: transparent;
+}
+
+.navbar-static-side .nav > li.active > a,
+.navbar-static-side .nav > li.active > a:hover,
+.navbar-static-side .nav > li.active > a:focus {
+    color: var(--sidebar-active);
+    background-color: var(--sidebar-active-bg);
+    box-shadow: inset 3px 0 0 var(--sidebar-active);
+}
+
+/* 折叠态品牌缩写 */
+.logo-element {
+    color: var(--sidebar-text-strong);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+/* -------------------------------------------------------------------------
+   5. 顶栏 (Top Navbar)
+   ------------------------------------------------------------------------- */
+.nps-navbar {
+    margin-bottom: 0;
+    background-color: var(--surface);
+    /* !important 以胜过 INSPINIA .navbar-fixed-top 的 transparent 边框 */
+    border-bottom: 1px solid var(--border-color) !important;
+    box-shadow: var(--shadow-xs);
+}
+
+.row.border-bottom {
+    border-bottom: 0 !important;
+}
+
+.navbar-top-links .welcome-message,
+.navbar-top-links .welcome-message span,
+.navbar-top-links > li > a {
     color: var(--text);
 }
 
-.nps-form-shell .ibox-title,
-.nps-list-shell .ibox-title,
-.nps-form-shell .ibox-content,
-.nps-list-shell .ibox-content,
-.nps-list-shell .content,
-.login-card,
-.login-card .login-body,
-.modal-content,
-.modal-header,
-.modal-body {
-    background-color: var(--surface);
-    border-color: var(--border-color);
-}
-
-.nps-form-shell .ibox-title,
-.nps-list-shell .ibox-title {
-    padding: 1.25rem 1.5rem 0.8rem;
+.navbar-top-links .welcome-message a,
+.navbar-top-links > li > a:hover {
+    color: var(--c-primary);
 }
 
 .navbar-top-links .btn,
@@ -82,8 +252,424 @@ body,
     gap: 0.5rem;
 }
 
-.nps-navbar {
+/* 主题切换 + 语言菜单：统一为幽灵图标药丸（DESIGN §7.2） */
+#theme-toggle,
+#languagemenu,
+.nps-topbar-tools #languagemenu {
+    border-radius: var(--radius);
+    background-color: transparent !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text) !important;
+}
+
+#theme-toggle:hover,
+#theme-toggle:focus,
+#languagemenu:hover,
+#languagemenu:focus {
+    background-color: var(--surface-soft) !important;
+    border-color: var(--active-color) !important;
+    color: var(--active-color) !important;
+}
+
+html[data-theme-resolved="dark"] #theme-toggle,
+html[theme="dark-mode"] #theme-toggle,
+html[data-theme-resolved="dark"] #languagemenu,
+html[theme="dark-mode"] #languagemenu {
+    color: var(--active-color) !important;
+    border-color: var(--active-color) !important;
+}
+
+.navbar-minimalize {
+    border-radius: var(--radius-sm);
+}
+
+/* -------------------------------------------------------------------------
+   6. 卡片 (ibox / panel)
+   ------------------------------------------------------------------------- */
+.ibox,
+.ibox.float-e-margins {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    /* 不用 overflow:hidden —— 避免裁剪卡片内 bootstrap-select 下拉菜单 */
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+    margin-bottom: 24px;
+}
+
+.ibox:hover,
+.ibox.float-e-margins:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-color);
+}
+
+.ibox-title {
+    background-color: var(--bg-title);
+    border-color: var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+    color: var(--color);
+    padding: 1.05rem 1.4rem;
+}
+
+.ibox-title h5 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color);
+    letter-spacing: 0.01em;
+}
+
+.ibox-content {
+    background-color: var(--surface);
+    border-color: var(--border-color);
+    border-style: solid;
+    border-width: 0;
+    color: var(--text);
+    padding: 1.25rem 1.4rem;
+}
+
+.ibox-content.no-padding {
+    padding: 0;
+}
+
+/* panel（回调队列 KPI 等）按同款柔卡 */
+.panel,
+.panel-default {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+
+.panel-default > .panel-heading,
+.panel-heading {
+    background-color: var(--bg-title);
+    border-color: var(--border-color);
+    color: var(--color);
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+}
+
+.panel-body {
+    color: var(--text);
+}
+
+/* ibox 折叠/关闭按钮（保持可点击；现状全局隐藏 .ibox-tools 由 forms 保持） */
+.collapse-link,
+.close-link {
+    color: var(--text);
+    opacity: 0.6;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.collapse-link:hover,
+.close-link:hover {
+    opacity: 1;
+    color: var(--c-primary);
+}
+
+/* -------------------------------------------------------------------------
+   7. KPI 指标卡 / 信息列表 / 进度条
+   ------------------------------------------------------------------------- */
+.ibox-content h1.no-margins,
+.ibox-content .no-margins.h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--color);
+    line-height: 1.15;
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+}
+
+/* KPI 指标卡标题静音（小写大写标签，让大数字成为主角；仅 col-lg-3 指标格） */
+.col-lg-3 .ibox .ibox-title h5 {
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* INSPINIA 文字助手色对齐设计令牌（修正硬编码、错色，如 .text-success 实为蓝色） */
+.text-muted {
+    color: var(--text) !important;
+    opacity: 0.75;
+}
+
+.text-danger {
+    color: var(--c-danger) !important;
+}
+
+.text-success,
+.text-navy {
+    color: var(--c-success) !important;
+}
+
+.text-info {
+    color: var(--c-info) !important;
+}
+
+.text-warning {
+    color: var(--c-warning) !important;
+}
+
+.text-primary {
+    color: var(--c-primary) !important;
+}
+
+.list-group {
+    border-radius: 0;
     margin-bottom: 0;
+}
+
+.list-group-item {
+    background-color: var(--surface);
+    border-color: var(--border-color);
+    color: var(--text);
+    padding: 0.85rem 1.4rem;
+    transition: background-color 0.15s ease;
+}
+
+.list-group-item:hover {
+    background-color: var(--surface-soft);
+}
+
+.list-group-item strong {
+    color: var(--color);
+    font-weight: 600;
+}
+
+.list-group-item .text-right strong {
+    font-family: var(--font-mono);
+    font-weight: 500;
+}
+
+.progress {
+    background-color: var(--bg-mid);
+    border-radius: var(--radius-pill);
+    box-shadow: none;
+    overflow: hidden;
+}
+
+.progress.progress-small,
+.progress-small {
+    height: 6px;
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+.progress-bar {
+    background-color: var(--c-primary);
+    border-radius: var(--radius-pill);
+    box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------
+   8. 模态框 / 下拉菜单
+   ------------------------------------------------------------------------- */
+.modal-content {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+    overflow: hidden;
+}
+
+.modal-header,
+.inmodal .modal-header {
+    background-color: var(--bg-title);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.1rem 1.4rem;
+}
+
+.modal-title,
+.inmodal .modal-title {
+    color: var(--color);
+    font-weight: 600;
+}
+
+.modal-body {
+    background-color: var(--surface);
+    padding: 1.4rem;
+}
+
+.modal-footer {
+    background-color: var(--surface);
+    border-top: 1px solid var(--border-color);
+    padding: 1rem 1.4rem;
+}
+
+.modal-header .close,
+.modal-content .close {
+    color: var(--text);
+    opacity: 0.6;
+    text-shadow: none;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.modal-header .close:hover,
+.modal-content .close:hover {
+    opacity: 1;
+    color: var(--c-danger);
+}
+
+.dropdown-menu {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 0.35rem;
+    color: var(--text);
+}
+
+.dropdown-menu > li > a,
+.dropdown-item {
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus,
+.dropdown-item:hover,
+.dropdown-item:focus,
+.dropdown-menu > .active > a,
+.dropdown-item.active {
+    background-color: var(--c-primary-soft);
+    color: var(--c-primary);
+}
+
+/* -------------------------------------------------------------------------
+   9. 警告条 (Alerts) —— style.css 中不存在，全新编写
+   ------------------------------------------------------------------------- */
+.alert {
+    border: 1px solid transparent;
+    border-left-width: 3px;
+    border-radius: var(--radius);
+    padding: 0.85rem 1.1rem;
+    color: var(--color);
+}
+
+.alert-info {
+    background-color: var(--c-info-soft);
+    border-color: var(--c-info);
+    color: var(--c-info);
+}
+
+.alert-success {
+    background-color: var(--c-success-soft);
+    border-color: var(--c-success);
+    color: var(--c-success);
+}
+
+.alert-warning {
+    background-color: var(--c-warning-soft);
+    border-color: var(--c-warning);
+    color: var(--c-warning);
+}
+
+.alert-danger {
+    background-color: var(--c-danger-soft);
+    border-color: var(--c-danger);
+    color: var(--c-danger);
+}
+
+.alert a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* -------------------------------------------------------------------------
+   10. 提示 (Tooltip / Popover)
+   ------------------------------------------------------------------------- */
+.tooltip-inner {
+    background-color: var(--color);
+    color: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.6rem;
+    font-size: 0.78rem;
+}
+
+.popover {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    color: var(--text);
+}
+
+.popover-header,
+.popover-title {
+    background-color: var(--bg-title);
+    border-bottom: 1px solid var(--border-color);
+    color: var(--color);
+}
+
+/* -------------------------------------------------------------------------
+   11. 登录 / 注册 / 错误页
+   ------------------------------------------------------------------------- */
+.login-page {
+    background-image: var(--login-page-overlay), linear-gradient(180deg, var(--surface-soft) 0%, var(--bg-mid) 100%);
+}
+
+.login-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    background-color: var(--surface);
+    overflow: hidden;
+}
+
+.login-card .login-header {
+    /* 末端用更深的 teal，保证白色大标题对比达标（大字 AA ≥ 3:1） */
+    background: linear-gradient(135deg, var(--c-primary) 0%, #0d9488 100%);
+}
+
+.login-card .login-header.register {
+    background: linear-gradient(135deg, var(--btn-warning-hover) 0%, #a85416 100%);
+}
+
+.login-card .login-header h1 {
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.login-card .login-body {
+    background-color: var(--surface);
+}
+
+.login-card .input-icon {
+    color: var(--text);
+    opacity: 0.7;
+}
+
+.login-card .form-control {
+    background-color: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: none;
+    height: 3rem;
+}
+
+.login-card .form-control:focus {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 0.2rem var(--focus-ring);
+}
+
+.login-card .captcha-group img {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+#loginBtn {
+    height: 3rem;
+    border-radius: var(--radius);
+    font-weight: 600;
+    letter-spacing: 0.02em;
 }
 
 .nps-brand-mark {
@@ -97,6 +683,30 @@ body,
     font-size: 2rem;
 }
 
+/* 404 / 错误页 */
+.page-error,
+.middle-box {
+    color: var(--text);
+}
+
+.page-error .tile,
+.tile {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+/* -------------------------------------------------------------------------
+   12. 代码块 / 复制面板 / 图表容器 / 杂项
+   ------------------------------------------------------------------------- */
+.nps-form-shell,
+.nps-list-shell,
+.login-card,
+.modal-content {
+    color: var(--text);
+}
+
 .nps-code-block {
     display: block;
     margin-bottom: 8px;
@@ -108,9 +718,28 @@ body,
     overflow: auto;
     white-space: nowrap;
     border: 1px solid var(--border-color);
-    padding: 5px;
+    border-radius: var(--radius);
+    padding: 0.6rem 0.75rem;
     box-sizing: border-box;
     background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+}
+
+code {
+    background-color: var(--c-primary-soft);
+    color: var(--c-primary);
+    border-radius: var(--radius-sm);
+    padding: 0.15em 0.45em;
+    font-size: 0.85em;
+}
+
+/* 暗色下提亮内联代码文字以满足对比度 */
+html[data-theme-resolved="dark"] code,
+html[theme="dark-mode"] code {
+    color: #7db1ff;
+    background-color: rgba(125, 177, 255, 0.12);
 }
 
 .nps-chart {
@@ -132,38 +761,67 @@ body,
 .nps-qr-image {
     max-width: 100%;
     height: auto;
+    border-radius: var(--radius);
 }
 
 .nps-clickable {
     cursor: pointer;
 }
 
-.login-page {
-    background-image: var(--login-page-overlay), linear-gradient(180deg, var(--surface-soft) 0%, var(--bg-mid) 100%);
+/* 虚线分隔升级为低调实线 */
+.hr-line-dashed {
+    border-top: 1px solid var(--border-color);
+    background-color: transparent;
+    height: 1px;
+    margin: 18px 0;
 }
 
-.login-card {
-    border: 1px solid var(--border-color);
-    box-shadow: none;
+/* -------------------------------------------------------------------------
+   13. 页脚
+   ------------------------------------------------------------------------- */
+.footer {
     background-color: var(--surface);
+    border-top: 1px solid var(--border-color);
+    color: var(--text);
 }
 
-.login-card .login-body {
+.footer a {
+    color: var(--c-primary);
+}
+
+/* -------------------------------------------------------------------------
+   14. 列表 / 表单页壳标题（与 lists/forms 协同）
+   ------------------------------------------------------------------------- */
+.nps-form-shell .ibox-title,
+.nps-list-shell .ibox-title,
+.nps-form-shell .ibox-content,
+.nps-list-shell .ibox-content,
+.nps-list-shell .content,
+.modal-content,
+.modal-header,
+.modal-body {
     background-color: var(--surface);
+    border-color: var(--border-color);
 }
 
-.login-card .input-icon {
-    color: var(--text);
-    opacity: 0.72;
+.nps-form-shell .ibox-title,
+.nps-list-shell .ibox-title {
+    padding: 1.25rem 1.5rem 0.9rem;
 }
 
-.login-card .form-control {
-    background-color: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border-color);
-    box-shadow: none;
-}
+/* -------------------------------------------------------------------------
+   15. 降低动效
+   ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.001ms !important;
+        animation-duration: 0.001ms !important;
+    }
 
-.login-card .captcha-group img {
-    border: 1px solid var(--border-color);
+    .ibox:hover,
+    .ibox.float-e-margins:hover {
+        transform: none;
+    }
 }

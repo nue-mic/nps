@@ -17,70 +17,139 @@
     src: url('../webfonts/SourceCodePro.otf') format('opentype');
 }
 
+/* ==========================================================================
+   NPS Console Design System — Design Tokens
+   单一真相源见根目录 DESIGN.md。所有颜色/圆角/阴影/字体均由令牌驱动。
+   ⚠️ 30 个原有令牌名一个都不能删（ECharts 运行时读取 --text / --bg）。
+   ========================================================================== */
 :root {
-    --text: #5e5e5e;
-    --color: #000000;
-    --bg: white;
-    --bg-mid: #f0f0f0;
+    /* —— 中性 / 表面 / 文字 —— */
+    --text: #4b5563;
+    --color: #0f172a;
+    --bg: #ffffff;
+    --bg-mid: #eef1f6;
     --bg-title: #ffffff;
     --surface: #ffffff;
-    --surface-soft: #f7f8fb;
-    --base-color: #dcdde1;
-    --border-color: #e8e8e8;
-    --active-color: #858a99;
-    --scrollbar-hover-color: #535d6d;
-    --nav-text-color: #2c2c2c;
-    --nav-hover-color: #535d6d;
-    --icon-saturate: 0.8;
-    --icon-brightness: 0.8;
-    --focus-ring: rgba(24, 120, 184, 0.18);
-    --btn-primary-bg: #1f6fb2;
-    --btn-primary-hover: #195c95;
-    --btn-success-bg: #2779bd;
-    --btn-success-hover: #1f679f;
-    --btn-info-bg: #2a99a6;
-    --btn-info-hover: #237f8a;
-    --btn-warning-bg: #c9832f;
-    --btn-warning-hover: #ab6f28;
-    --btn-danger-bg: #cf5b64;
-    --btn-danger-hover: #b54f57;
+    --surface-soft: #f5f8fc;
+    --base-color: #dfe3ea;
+    --border-color: #e6e9f0;
+    --active-color: #14b8a6;
+    --scrollbar-hover-color: #94a3b8;
+    --nav-text-color: #93a4b7;
+    --nav-hover-color: #2dd4bf;
+    --icon-saturate: 0.85;
+    --icon-brightness: 0.85;
+    --focus-ring: rgba(47, 111, 235, 0.22);
+
+    /* —— 按钮令牌 —— */
+    --btn-primary-bg: #2f6feb;
+    --btn-primary-hover: #2459c9;
+    --btn-success-bg: #15a87b;
+    --btn-success-hover: #128a66;
+    --btn-info-bg: #0ea5b7;
+    --btn-info-hover: #0c8c9b;
+    --btn-warning-bg: #e08a1e;
+    --btn-warning-hover: #c2761a;
+    --btn-danger-bg: #e05566;
+    --btn-danger-hover: #c8485a;
     --btn-secondary-bg: #ffffff;
-    --btn-secondary-hover: #f4f6f9;
-    --btn-secondary-color: #39424e;
-    --login-page-overlay: radial-gradient(circle at top, rgba(31, 111, 178, 0.10), transparent 42%);
+    --btn-secondary-hover: #f1f4f9;
+    --btn-secondary-color: #334155;
+    --login-page-overlay: radial-gradient(circle at 50% -10%, rgba(47, 111, 235, 0.12), transparent 55%);
+
+    /* —— 语义色（徽章 / 警告 / 状态），soft 为浅底变体 —— */
+    --c-primary: #2f6feb;
+    --c-primary-soft: rgba(47, 111, 235, 0.12);
+    --c-success: #15a87b;
+    --c-success-soft: rgba(21, 168, 123, 0.14);
+    --c-info: #0ea5b7;
+    --c-info-soft: rgba(14, 165, 183, 0.14);
+    --c-warning: #e08a1e;
+    --c-warning-soft: rgba(224, 138, 30, 0.16);
+    --c-danger: #e05566;
+    --c-danger-soft: rgba(224, 85, 102, 0.14);
+
+    /* —— 圆角 —— */
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    /* —— 字体 —— */
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SourceCodePro", ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+    /* —— 阴影（浅色）—— */
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.16);
+
+    /* —— 侧栏（明暗统一为深石板）—— */
+    --sidebar-bg-start: #1e2a38;
+    --sidebar-bg-end: #161f29;
+    --sidebar-text: #93a4b7;
+    --sidebar-text-strong: #e7eef6;
+    --sidebar-active: #2dd4bf;
+    --sidebar-active-bg: rgba(45, 212, 191, 0.12);
+    --sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+    --sidebar-border: rgba(255, 255, 255, 0.06);
 }
 html[theme="dark-mode"],
 html[data-theme-resolved="dark"] {
-    --text: #dddddd;
-    --color: #ffffff;
-    --bg: #242424;
-    --bg-mid: #2c2c2c;
-    --bg-title: #393939;
-    --surface: #2f343a;
-    --surface-soft: #262b31;
-    --base-color: #333333;
-    --border-color: #4b4b4b;
-    --active-color: #18b090;
-    --scrollbar-hover-color: #1dd3ad;
-    --nav-text-color: #c6c6c6;
-    --nav-hover-color: #19877a;
+    /* —— 中性 / 表面 / 文字（拉开层次：页面<输入<次级表面<卡片<标题）—— */
+    --text: #c3ccd6;
+    --color: #f3f6fa;
+    --bg: #11161d;
+    --bg-mid: #0c0f14;
+    --bg-title: #20272f;
+    --surface: #1a212b;
+    --surface-soft: #12171e;
+    --base-color: #2b333d;
+    --border-color: #313c48;
+    --active-color: #2dd4bf;
+    --scrollbar-hover-color: #475569;
+    --nav-text-color: #93a4b7;
+    --nav-hover-color: #2dd4bf;
     --icon-saturate: 1.0;
     --icon-brightness: 1.0;
-    --focus-ring: rgba(88, 175, 255, 0.24);
-    --btn-primary-bg: #3a86cc;
-    --btn-primary-hover: #2f72b0;
-    --btn-success-bg: #4a94d6;
-    --btn-success-hover: #3d7db6;
-    --btn-info-bg: #39a6b2;
-    --btn-info-hover: #2f8d96;
-    --btn-warning-bg: #cf9441;
-    --btn-warning-hover: #b27d36;
-    --btn-danger-bg: #c86b72;
-    --btn-danger-hover: #b15f65;
-    --btn-secondary-bg: #373d45;
-    --btn-secondary-hover: #434a53;
-    --btn-secondary-color: #f2f5f8;
-    --login-page-overlay: radial-gradient(circle at top, rgba(58, 134, 204, 0.18), transparent 46%);
+    --focus-ring: rgba(96, 165, 250, 0.30);
+
+    /* —— 按钮令牌（暗色加深填充以提升白字对比，同时保持描边按钮鲜明）—— */
+    --btn-primary-bg: #3b82f6;
+    --btn-primary-hover: #2f6feb;
+    --btn-success-bg: #15a07a;
+    --btn-success-hover: #128a66;
+    --btn-info-bg: #1a9fb2;
+    --btn-info-hover: #16899a;
+    --btn-warning-bg: #e0982f;
+    --btn-warning-hover: #c8852a;
+    --btn-danger-bg: #df5365;
+    --btn-danger-hover: #c8485a;
+    --btn-secondary-bg: #232b35;
+    --btn-secondary-hover: #2c3540;
+    --btn-secondary-color: #e6edf5;
+    --login-page-overlay: radial-gradient(circle at 50% -10%, rgba(45, 212, 191, 0.16), transparent 55%);
+
+    /* —— 语义色 —— */
+    --c-primary: #3b82f6;
+    --c-primary-soft: rgba(59, 130, 246, 0.18);
+    --c-success: #1cb389;
+    --c-success-soft: rgba(28, 179, 137, 0.20);
+    --c-info: #22b8cc;
+    --c-info-soft: rgba(34, 184, 204, 0.20);
+    --c-warning: #e0982f;
+    --c-warning-soft: rgba(224, 152, 47, 0.22);
+    --c-danger: #ec6878;
+    --c-danger-soft: rgba(236, 104, 120, 0.20);
+
+    /* —— 阴影（深色）—— */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.50);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.50);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.60);
+
+    /* 侧栏令牌沿用 :root（明暗统一深色） */
 }
 html {
     transition: color 300ms, background-color 300ms;

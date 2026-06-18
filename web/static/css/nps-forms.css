@@ -1,3 +1,12 @@
+/* ==========================================================================
+   NPS Console — Forms & Controls Skin
+   表单 / 输入框 / 原生选择 / bootstrap-select / 复选开关 / 按钮 + 按钮组
+   遵循 DESIGN.md。纯样式，不改结构/JS。加载于 style.css 之后。
+   ========================================================================== */
+
+/* -------------------------------------------------------------------------
+   1. 表单页壳标题
+   ------------------------------------------------------------------------- */
 .nps-form-shell .ibox-title {
     display: flex;
     flex-direction: column;
@@ -10,6 +19,7 @@
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--color);
+    letter-spacing: -0.01em;
 }
 
 .nps-form-subtitle {
@@ -22,7 +32,7 @@
 }
 
 .nps-form-shell .ibox-content {
-    padding: 1.5rem 1.6rem 1.35rem;
+    padding: 1.6rem;
     border-color: var(--border-color);
 }
 
@@ -30,14 +40,22 @@
     margin-bottom: 1.15rem;
 }
 
-.nps-form-shell .control-label {
+.nps-form-shell .control-label,
+.control-label {
     display: block;
     margin-bottom: 0.45rem;
+    font-weight: 600;
+    color: var(--color);
+    font-size: 0.9rem;
 }
 
-.nps-form-shell .help-block {
+.nps-form-shell .help-block,
+.help-block {
     margin-top: 0.45rem;
     line-height: 1.5;
+    color: var(--text);
+    opacity: 0.8;
+    font-size: 0.85rem;
 }
 
 .nps-form-actions .col-lg-12,
@@ -52,82 +70,28 @@
     min-width: 8rem;
 }
 
-.bootstrap-select .dropdown-item {
-    font-size: 0.9rem;
-}
-
-.bootstrap-select .dropdown-toggle {
-    border: 1px solid var(--border-color) !important;
-    border-radius: 8px;
-    background-color: var(--bg) !important;
-    color: var(--text) !important;
-    transition: all 0.3s ease;
-}
-
-.bootstrap-select .show > .btn-light.dropdown-toggle {
-    background-color: transparent !important;
-}
-
-.bootstrap-select .dropdown-menu {
-    border-radius: 8px;
-    background-color: var(--bg-mid) !important;
-    border-color: var(--border-color) !important;
-}
-
-.bootstrap-select .dropdown-menu > li > a {
-    border-radius: 4px;
-    color: var(--text) !important;
-    padding: 8px 16px;
-    transition: all 0.2s ease;
-    background-color: var(--bg-mid) !important;
-}
-
-.bootstrap-select .dropdown-menu > li > a:hover {
-    background-color: var(--active-color) !important;
-    color: var(--color) !important;
-}
-
-.bootstrap-select .dropdown-toggle:focus,
-.bootstrap-select > select.mobile-device:focus + .dropdown-toggle {
-    outline: none !important;
-}
-
-.bootstrap-select .dropdown-toggle.btn-light,
-.bootstrap-select .dropdown-toggle.btn-light:hover {
-    color: #202828;
-}
-
-.dropdown-menu * {
-    color: inherit;
-    background-color: inherit;
-}
-
-.dropdown-menu,
-.dropdown-menu .no-results,
-.form-control:focus {
-    background-color: var(--bg) !important;
-    color: var(--text) !important;
-}
-
-.dropdown.bootstrap-select.form-control {
-    background: none !important;
-    box-shadow: none !important;
-    border: none !important;
-}
-
-.bs-actionsbox,
-.bs-donebutton,
-.bs-searchbox {
-    padding: 4px !important;
-}
-
+/* -------------------------------------------------------------------------
+   2. 输入框 / 文本域 / 原生选择
+   ------------------------------------------------------------------------- */
 .form-control,
 .form-control:focus,
-.dropdown-menu,
 .dropdown-menu .no-results {
     background-color: var(--bg) !important;
     color: var(--text) !important;
     border-color: var(--border-color) !important;
+}
+
+.form-control {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 0.55rem 0.85rem;
+    box-shadow: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.form-control:focus {
+    border-color: var(--c-primary) !important;
+    box-shadow: 0 0 0 0.2rem var(--focus-ring) !important;
 }
 
 .form-control::placeholder {
@@ -135,17 +99,137 @@
     opacity: 0.65;
 }
 
+/* 只读 / 禁用态：明确区分于可编辑（信任/权限语义），!important 以胜过基础 bg */
+.form-control:disabled,
+.form-control[readonly],
+.form-control.nps-readonly,
+textarea.form-control:disabled,
+textarea.form-control[readonly] {
+    background-color: var(--surface-soft) !important;
+    color: var(--text) !important;
+    opacity: 0.75;
+    cursor: not-allowed;
+}
+
+textarea.form-control {
+    min-height: 6rem;
+    line-height: 1.6;
+}
+
+select.form-control {
+    cursor: pointer;
+}
+
+/* 单选 / 复选：原生 + accent，安全不改结构 */
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--active-color);
+    width: 1.05rem;
+    height: 1.05rem;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+input[type="radio"]:focus,
+input[type="checkbox"]:focus {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem var(--focus-ring);
+}
+
+/* -------------------------------------------------------------------------
+   3. bootstrap-select
+   ------------------------------------------------------------------------- */
+.dropdown.bootstrap-select.form-control {
+    background: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+.bootstrap-select .dropdown-toggle {
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius);
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    padding: 0.55rem 0.85rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bootstrap-select .dropdown-toggle:focus,
+.bootstrap-select > select.mobile-device:focus + .dropdown-toggle {
+    outline: none !important;
+    box-shadow: 0 0 0 0.2rem var(--focus-ring) !important;
+}
+
+.bootstrap-select .show > .btn-light.dropdown-toggle {
+    background-color: var(--bg) !important;
+}
+
+.bootstrap-select .dropdown-toggle.btn-light,
+.bootstrap-select .dropdown-toggle.btn-light:hover {
+    color: var(--text) !important;
+}
+
+.bootstrap-select .dropdown-menu {
+    border-radius: var(--radius);
+    background-color: var(--surface) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: var(--shadow-md);
+    padding: 0.35rem;
+}
+
+.bootstrap-select .dropdown-menu > li > a {
+    border-radius: var(--radius-sm);
+    color: var(--text) !important;
+    padding: 0.45rem 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    background-color: transparent !important;
+}
+
+.bootstrap-select .dropdown-menu > li > a:hover,
+.bootstrap-select .dropdown-menu > li.selected > a,
+.bootstrap-select .dropdown-menu > li > a:focus {
+    background-color: var(--c-primary-soft) !important;
+    color: var(--c-primary) !important;
+}
+
+.bootstrap-select .dropdown-item {
+    font-size: 0.9rem;
+}
+
+/* 禁用态选择器 */
+.bootstrap-select.disabled .dropdown-toggle,
+.bootstrap-select .dropdown-toggle.disabled,
+.bootstrap-select.disabled .filter-option {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--surface-soft) !important;
+}
+
+.bs-actionsbox,
+.bs-donebutton,
+.bs-searchbox {
+    padding: 0.4rem !important;
+}
+
+.bs-searchbox .form-control {
+    border-radius: var(--radius-sm);
+}
+
+/* -------------------------------------------------------------------------
+   4. 按钮基础
+   ------------------------------------------------------------------------- */
 .btn,
 .bootstrap-select .dropdown-toggle,
 .dropdown-menu > li > a {
-    border-radius: 8px;
+    border-radius: var(--radius);
     box-shadow: none !important;
 }
 
 .btn {
     font-weight: 600;
     border-width: 1px;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+    letter-spacing: 0.01em;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease, opacity 0.16s ease;
 }
 
 .btn:hover,
@@ -173,8 +257,17 @@
 .btn.active,
 .show > .btn.dropdown-toggle {
     background-image: none;
+    transform: translateY(0) scale(0.99);
 }
 
+.btn-sm,
+.btn-xs {
+    border-radius: var(--radius-sm);
+}
+
+/* -------------------------------------------------------------------------
+   5. 按钮实心变体（走令牌）
+   ------------------------------------------------------------------------- */
 .btn-primary,
 .btn-primary:visited {
     background-color: var(--btn-primary-bg);
@@ -267,6 +360,7 @@
 
 .btn-default,
 .btn-secondary,
+.btn-white,
 .btn-default:visited,
 .btn-secondary:visited {
     background-color: var(--btn-secondary-bg);
@@ -282,13 +376,28 @@
 .btn-secondary:focus,
 .btn-secondary:active,
 .btn-secondary.active,
+.btn-white:hover,
+.btn-white:focus,
 .open .dropdown-toggle.btn-default,
 .open .dropdown-toggle.btn-secondary {
     background-color: var(--btn-secondary-hover);
-    border-color: var(--active-color);
+    border-color: var(--scrollbar-hover-color);
     color: var(--btn-secondary-color);
 }
 
+.btn-link {
+    color: var(--c-primary);
+    box-shadow: none !important;
+}
+
+.btn-link:hover,
+.btn-link:focus {
+    color: var(--btn-primary-hover);
+}
+
+/* -------------------------------------------------------------------------
+   6. 按钮描边变体
+   ------------------------------------------------------------------------- */
 .btn-outline,
 .btn-outline-primary,
 .btn-outline-secondary,
@@ -319,15 +428,15 @@
 
 .btn-outline-secondary {
     border-color: var(--border-color);
-    color: var(--btn-secondary-color);
+    color: var(--btn-secondary-color) !important;
 }
 
 .btn-outline-secondary:hover,
 .btn-outline-secondary:focus,
 .btn-outline-secondary:active {
     background-color: var(--btn-secondary-hover);
-    border-color: var(--active-color);
-    color: var(--btn-secondary-color);
+    border-color: var(--scrollbar-hover-color);
+    color: var(--btn-secondary-color) !important;
 }
 
 .btn-outline.btn-warning {
@@ -386,32 +495,60 @@
 .btn:disabled,
 .btn[disabled] {
     box-shadow: none !important;
-    opacity: 0.65;
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
+/* -------------------------------------------------------------------------
+   7. 按钮组
+   ------------------------------------------------------------------------- */
 .btn-group > .btn {
     box-shadow: none !important;
     border-radius: 0;
 }
 
 .btn-group > .btn:first-child {
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
 }
 
 .btn-group > .btn:last-child {
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
 }
 
 .btn-group > .btn:only-child {
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
+/* 行内图标操作组：等宽紧凑 */
+.btn-group > .btn-outline {
+    min-width: 2.25rem;
+}
+
+/* -------------------------------------------------------------------------
+   8. 维持现状：ibox 工具区隐藏（与原行为一致）
+   ------------------------------------------------------------------------- */
 .ibox-tools {
     display: none;
 }
 
+/* -------------------------------------------------------------------------
+   9. 下拉表面（与 shell 协同，保证表单内下拉一致）
+   ------------------------------------------------------------------------- */
+.dropdown-menu * {
+    color: inherit;
+}
+
+.dropdown-menu,
+.dropdown-menu .no-results {
+    background-color: var(--surface) !important;
+    color: var(--text) !important;
+}
+
+/* -------------------------------------------------------------------------
+   10. 响应式
+   ------------------------------------------------------------------------- */
 @media (max-width: 767.98px) {
     .nps-form-shell .ibox-content {
         padding: 1.15rem 1rem 1rem;

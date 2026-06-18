@@ -1,3 +1,12 @@
+/* ==========================================================================
+   NPS Console — Lists & Tables Skin
+   表格 / bootstrap-table 外套 / 工具栏 / 分页 / 徽章·状态 / 详情行
+   遵循 DESIGN.md。纯样式，不改结构/JS。加载于 style.css 之后。
+   ========================================================================== */
+
+/* -------------------------------------------------------------------------
+   1. 列表页壳标题
+   ------------------------------------------------------------------------- */
 .nps-list-shell .ibox-title {
     display: flex;
     flex-direction: column;
@@ -10,6 +19,7 @@
     font-size: 1.15rem;
     font-weight: 700;
     color: var(--color);
+    letter-spacing: -0.01em;
 }
 
 .nps-list-subtitle {
@@ -22,19 +32,24 @@
 }
 
 .nps-list-shell .content {
-    padding: 0 1rem 0.9rem;
+    padding: 0 1.4rem 0.9rem;
     border-left: 1px solid var(--border-color);
     border-right: 1px solid var(--border-color);
+    background-color: var(--surface);
 }
 
 .nps-list-shell .ibox-content {
     border-color: var(--border-color);
+    padding-top: 0.5rem;
 }
 
 .nps-list-shell .table-responsive {
     margin: 0;
 }
 
+/* -------------------------------------------------------------------------
+   2. 工具栏
+   ------------------------------------------------------------------------- */
 .nps-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -45,6 +60,12 @@
 .nps-toolbar > .btn,
 .nps-toolbar > .btn-group {
     margin: 0 !important;
+}
+
+/* 右对齐工具簇（回调队列等） */
+.nps-toolbar-right {
+    justify-content: flex-end;
+    margin-left: auto;
 }
 
 .nps-toolbar-summary {
@@ -61,18 +82,89 @@
     padding: 0 0.2rem;
 }
 
-.pagination-detail {
-    margin-bottom: 0 !important;
+#toolbar {
+    padding: 0.25rem 0 0.75rem;
 }
 
-.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading {
-    background: var(--bg) !important;
+/* -------------------------------------------------------------------------
+   3. 表格基础
+   ------------------------------------------------------------------------- */
+.table,
+.table td,
+.table th,
+.bootstrap-table .table {
+    color: var(--text);
+    border-color: var(--border-color);
 }
 
-.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-dot,
-.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-wrap::after,
-.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-wrap::before {
-    background: var(--text) !important;
+.table > thead > tr > th,
+.bootstrap-table thead th,
+.fixed-table-container thead th {
+    background-color: var(--surface-soft);
+    border-bottom: 1px solid var(--border-color);
+    border-top: none;
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+}
+
+.fixed-table-container thead th .th-inner {
+    padding: 0.7rem 0.9rem;
+}
+
+.table > tbody > tr > td,
+.bootstrap-table tbody td,
+.fixed-table-container tbody td {
+    padding: 0.7rem 0.9rem;
+    border-top: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+
+/* 行悬浮 / 条纹（克制） */
+.table-hover > tbody > tr:hover,
+.table-hover > tbody > tr:hover > td,
+.bootstrap-table .table-hover > tbody > tr:hover > td {
+    background-color: var(--c-primary-soft);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd),
+.table-striped > tbody > tr:nth-of-type(odd) > td {
+    background-color: var(--surface-soft);
+}
+
+/* 端口 / ID / 密钥等单元格内技术值等宽 */
+.bootstrap-table tbody td span[onclick],
+.bootstrap-table tbody td code {
+    font-family: var(--font-mono);
+}
+
+/* -------------------------------------------------------------------------
+   4. bootstrap-table 外套（搜索 / 列切换 / 刷新 / 分页 / 容器）
+   ------------------------------------------------------------------------- */
+.bootstrap-table .fixed-table-toolbar,
+.bootstrap-table .fixed-table-pagination,
+.fixed-table-container {
+    color: var(--text);
+}
+
+.bootstrap-table .fixed-table-toolbar {
+    padding-bottom: 0.5rem;
+}
+
+.bootstrap-table .fixed-table-toolbar .search .form-control,
+.fixed-table-toolbar .search input {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+.bootstrap-table .fixed-table-toolbar .search .form-control:focus {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 0.2rem var(--focus-ring);
 }
 
 .bootstrap-table .fixed-table-container,
@@ -82,19 +174,232 @@
     border-color: var(--border-color);
 }
 
-.bootstrap-table .fixed-table-toolbar,
-.bootstrap-table .fixed-table-pagination,
 .fixed-table-container {
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+/* 加载态 */
+.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading {
+    background: var(--surface) !important;
+}
+
+.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-dot,
+.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-wrap::after,
+.bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading .loading-wrap .animation-wrap::before {
+    background: var(--c-primary) !important;
+}
+
+/* 空数据提示 */
+.fixed-table-container .no-records-found td {
+    color: var(--text);
+    opacity: 0.7;
+    text-align: center;
+    padding: 2rem 0.9rem;
+}
+
+/* -------------------------------------------------------------------------
+   5. 分页
+   ------------------------------------------------------------------------- */
+.pagination-detail {
+    margin-bottom: 0 !important;
     color: var(--text);
 }
 
-.table,
-.table td,
-.table th,
-.bootstrap-table .table {
+.pagination {
+    gap: 0.25rem;
+}
+
+.pagination > li > a,
+.pagination > li > span,
+.page-link {
+    background-color: var(--surface);
+    border: 1px solid var(--border-color);
+    color: var(--text);
+    border-radius: var(--radius-sm) !important;
+    margin: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pagination > li > a:hover,
+.page-link:hover,
+.page-link:focus {
+    background-color: var(--c-primary-soft);
+    border-color: var(--c-primary);
+    color: var(--c-primary);
+    box-shadow: none;
+}
+
+.pagination > .active > a,
+.pagination > .active > a:hover,
+.pagination > .active > a:focus,
+.pagination > .active > span,
+.page-item.active .page-link {
+    background-color: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #fff;
+}
+
+.pagination .footable-page.active a {
+    background-color: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #fff;
+}
+
+/* 每页数量下拉 */
+.fixed-table-pagination .page-list .btn,
+.fixed-table-pagination .page-list .dropdown-toggle {
+    border-radius: var(--radius-sm);
+}
+
+/* -------------------------------------------------------------------------
+   6. 徽章 / 标签 / 状态（药丸 + soft pill）
+   ------------------------------------------------------------------------- */
+.badge,
+.label {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
+    padding: 0.28em 0.7em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    border: 1px solid transparent;
+}
+
+.badge-primary,
+.label-primary {
+    background-color: var(--c-primary-soft);
+    color: var(--c-primary);
+    border-color: transparent;
+}
+
+/* 浅色：警告徽章文字加深以达对比（药丸小字 .72rem） */
+.badge-warning,
+.label-warning {
+    color: #a86a14;
+}
+
+/* 暗色：提亮主色徽章与详情代码文字 */
+html[data-theme-resolved="dark"] .badge-primary,
+html[theme="dark-mode"] .badge-primary,
+html[data-theme-resolved="dark"] .label-primary,
+html[theme="dark-mode"] .label-primary {
+    color: #7db1ff;
+}
+
+html[data-theme-resolved="dark"] .badge-warning,
+html[theme="dark-mode"] .badge-warning {
+    color: var(--c-warning);
+}
+
+html[data-theme-resolved="dark"] .detail-view code,
+html[theme="dark-mode"] .detail-view code {
+    color: #7db1ff;
+}
+
+.badge-success,
+.label-success {
+    background-color: var(--c-success-soft);
+    color: var(--c-success);
+}
+
+.badge-info,
+.label-info {
+    background-color: var(--c-info-soft);
+    color: var(--c-info);
+}
+
+.badge-warning,
+.label-warning {
+    background-color: var(--c-warning-soft);
+    color: var(--c-warning);
+}
+
+.badge-danger,
+.label-danger {
+    background-color: var(--c-danger-soft);
+    color: var(--c-danger);
+}
+
+/* 离线 / 关闭：静音灰药丸 */
+.badge-badge,
+.badge-disable,
+.label-disable,
+.badge-inverse,
+.label-inverse {
+    background-color: var(--bg-mid);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+}
+
+.badge-white,
+.label-white {
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+}
+
+/* 可点状态徽章（如 ping）：保留指针反馈 */
+a > .badge,
+.client-online-ping {
+    transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+a:hover > .badge,
+.client-online-ping:hover {
+    opacity: 0.85;
+}
+
+/* -------------------------------------------------------------------------
+   7. 详情展开区
+   ------------------------------------------------------------------------- */
+.detail-view,
+.bootstrap-table .detail-view {
+    background-color: var(--surface-soft) !important;
+}
+
+.detail-view td {
+    padding: 0.9rem 1.1rem !important;
+    line-height: 1.9;
     color: var(--text);
 }
 
+.detail-view b {
+    color: var(--color);
+    font-weight: 600;
+}
+
+.detail-view code {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    vertical-align: bottom;
+    background-color: var(--bg);
+    color: var(--c-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 0.35rem 0.6rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+}
+
+.detail-view code:hover {
+    border-color: var(--c-primary);
+}
+
+/* 详情图标列对齐 */
+.detail-icon {
+    color: var(--text);
+}
+
+/* -------------------------------------------------------------------------
+   8. 响应式
+   ------------------------------------------------------------------------- */
 @media (max-width: 767.98px) {
     .nps-list-shell .ibox-title,
     .nps-list-shell .content,

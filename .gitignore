@@ -28,3 +28,4 @@ frontend/dist/
 !frontend/**/*.json
 web/static/app/*
 !web/static/app/.gitignore
+web/static/preview/
