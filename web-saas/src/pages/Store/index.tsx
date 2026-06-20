@@ -13,6 +13,7 @@ import {
   type ProductGroup,
   type Product,
 } from '@/services/commerce'
+import { payOrderBalance } from '@/services/wallet'
 
 const { Title, Text } = Typography
 
@@ -47,13 +48,26 @@ export default function StorePage() {
     setBuying(p.id)
     try {
       const order = await createOrder(p.id)
-      const pay = await payOrder(order.order_no)
-      if (pay.method === 'redirect' && pay.pay_url) {
-        window.location.href = pay.pay_url
-        return
+      const onBalance = async () => {
+        try {
+          await payOrderBalance(order.order_no)
+          message.success('余额支付成功，套餐已开通！')
+          navigate('/instances')
+        } catch (e) {
+          message.error((e as Error).message)
+        }
       }
-      // manual / 测试通道：弹窗确认模拟支付
-      modal.confirm({
+      const onOnline = async () => {
+        const pay = await payOrder(order.order_no)
+        if (pay.method === 'redirect' && pay.pay_url) {
+          window.location.href = pay.pay_url
+          return
+        }
+        await simulatePay(order.order_no)
+        message.success('支付成功，套餐已开通！')
+        navigate('/instances')
+      }
+      const inst = modal.confirm({
         title: '确认支付',
         icon: <ThunderboltFilled style={{ color: '#14b8a6' }} />,
         content: (
@@ -64,16 +78,24 @@ export default function StorePage() {
             <p>
               金额：<b style={{ color: '#14b8a6' }}>¥{yuan(order.amount_cents)}</b>
             </p>
-            <Text type="secondary">当前为人工/测试支付通道（未配置易支付）。点击「模拟支付成功」即完成开通。</Text>
+            <Button
+              size="small"
+              onClick={async () => {
+                inst.destroy()
+                await onBalance()
+              }}
+              data-testid="pay-balance"
+            >
+              余额支付
+            </Button>
+            <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+              或点击下方「在线支付/模拟支付」按钮。
+            </Text>
           </div>
         ),
-        okText: '模拟支付成功',
+        okText: '在线支付',
         cancelText: '稍后支付',
-        onOk: async () => {
-          await simulatePay(order.order_no)
-          message.success('支付成功，套餐已开通！')
-          navigate('/instances')
-        },
+        onOk: onOnline,
       })
     } catch (e) {
       message.error((e as Error).message)

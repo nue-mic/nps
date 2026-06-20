@@ -24,7 +24,7 @@ test('商城购买套餐 → 模拟支付 → 实例被开通(到期延长)', as
   await page.getByTestId('buy-5').click()
 
   // 确认支付弹窗 → 模拟支付成功
-  await page.getByRole('button', { name: '模拟支付成功' }).click()
+  await page.getByRole('button', { name: '在线支付' }).click()
 
   // 支付成功后跳转实例页
   await page.waitForURL('**/instances', { timeout: 20_000 })
@@ -45,7 +45,7 @@ test('免费试用套餐可一键开通', async ({ page }) => {
   // 试用套餐 (id=1) 价格 0，按钮文案为「免费开通」
   await expect(page.getByTestId('buy-1')).toHaveText(/免费开通/)
   await page.getByTestId('buy-1').click()
-  await page.getByRole('button', { name: '模拟支付成功' }).click()
+  await page.getByRole('button', { name: '在线支付' }).click()
   await page.waitForURL('**/instances', { timeout: 20_000 })
   await expect(page.locator('.ant-table-tbody .ant-table-row')).toHaveCount(1)
 })

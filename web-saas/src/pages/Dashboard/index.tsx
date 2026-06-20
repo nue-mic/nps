@@ -1,35 +1,59 @@
 import { useEffect, useState } from 'react'
 import { PageContainer, StatisticCard, ProCard } from '@ant-design/pro-components'
-import { Typography, Tag, Alert } from 'antd'
-import { NotificationOutlined, DesktopOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined } from '@ant-design/icons'
+import { Typography, Tag, Alert, Button, App as AntApp } from 'antd'
+import { NotificationOutlined, DesktopOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined, GiftOutlined } from '@ant-design/icons'
 import { fetchClients, fetchSaasOverview } from '@/services/auth'
 import { fetchPublicSettings, type PublicSettings } from '@/services/admin'
+import { checkinStatus, doCheckin } from '@/services/wallet'
+import { yuan } from '@/services/commerce'
 import type { NpsClient, SaasOverview } from '@/services/types'
 
 const { Statistic } = StatisticCard
 
 export default function DashboardPage() {
+  const { message } = AntApp.useApp()
   const [clients, setClients] = useState<NpsClient[]>([])
   const [overview, setOverview] = useState<SaasOverview>()
   const [settings, setSettings] = useState<PublicSettings>()
   const [loading, setLoading] = useState(true)
+  const [checked, setChecked] = useState(false)
+  const [reward, setReward] = useState(0)
+  const [checkinBusy, setCheckinBusy] = useState(false)
 
   useEffect(() => {
     ;(async () => {
       try {
-        const [c, o, s] = await Promise.all([
+        const [c, o, s, ci] = await Promise.all([
           fetchClients({ offset: 0, limit: 1000 }),
           fetchSaasOverview().catch(() => undefined),
           fetchPublicSettings().catch(() => undefined),
+          checkinStatus().catch(() => undefined),
         ])
         setClients(c.list)
         setOverview(o)
         setSettings(s)
+        if (ci) {
+          setChecked(ci.checked)
+          setReward(ci.reward_cents)
+        }
       } finally {
         setLoading(false)
       }
     })()
   }, [])
+
+  const handleCheckin = async () => {
+    setCheckinBusy(true)
+    try {
+      const r = await doCheckin()
+      setChecked(true)
+      message.success(`签到成功，获得 ¥${yuan(r.reward_cents)} 余额奖励！`)
+    } catch (e) {
+      message.error((e as Error).message)
+    } finally {
+      setCheckinBusy(false)
+    }
+  }
 
   const now = Math.floor(Date.now() / 1000)
   const total = clients.length
@@ -86,6 +110,32 @@ export default function DashboardPage() {
           }}
         />
       </StatisticCard.Group>
+
+      <ProCard
+        style={{ marginTop: 16 }}
+        title={
+          <span>
+            <GiftOutlined style={{ color: '#14b8a6', marginRight: 8 }} />
+            每日签到
+          </span>
+        }
+        extra={
+          <Button
+            type="primary"
+            disabled={checked}
+            loading={checkinBusy}
+            onClick={handleCheckin}
+            data-testid="checkin-btn"
+          >
+            {checked ? '今日已签到' : `签到领 ¥${yuan(reward)}`}
+          </Button>
+        }
+        data-testid="checkin-card"
+      >
+        <Typography.Text type="secondary">
+          每日签到可领取余额奖励，余额可用于购买套餐与充值抵扣。
+        </Typography.Text>
+      </ProCard>
 
       <ProCard style={{ marginTop: 16 }} title="欢迎" data-testid="welcome-card">
         <Typography.Paragraph type="secondary">

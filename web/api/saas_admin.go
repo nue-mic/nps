@@ -46,6 +46,7 @@ func (a *App) writeAudit(c Context, action, targetType, targetID string, detail 
 var settingKeys = []string{
 	"epay_gateway", "epay_pid", "epay_key", "epay_type",
 	"site_name", "site_icp", "site_customer", "announcement",
+	"checkin_reward_cents",
 }
 
 func (a *App) SaasAdminGetSettings(c Context) {

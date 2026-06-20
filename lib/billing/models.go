@@ -86,11 +86,12 @@ type Server struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// Order 订单。
+// Order 订单。Type 区分套餐购买与余额充值。
 type Order struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
 	OrderNo     string    `gorm:"size:64;uniqueIndex;not null" json:"order_no"`
-	UserID      int       `gorm:"index;not null" json:"user_id"` // 现有 nps User.Id
+	Type        string    `gorm:"size:16;default:package;index" json:"type"` // package|recharge
+	UserID      int       `gorm:"index;not null" json:"user_id"`             // 现有 nps User.Id
 	Username    string    `gorm:"size:128" json:"username"`
 	ProductID   uint      `gorm:"index" json:"product_id"`
 	ProductName string    `gorm:"size:128" json:"product_name"`
@@ -216,6 +217,36 @@ type Setting struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// Wallet 用户钱包（余额，单位：分）。参考 sub2api 的自助充值/余额支付。
+type Wallet struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	UserID       int       `gorm:"uniqueIndex;not null" json:"user_id"`
+	BalanceCents int64     `gorm:"default:0" json:"balance_cents"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// WalletTransaction 钱包流水。
+type WalletTransaction struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      int       `gorm:"index;not null" json:"user_id"`
+	Type        string    `gorm:"size:16;index" json:"type"` // recharge|spend|checkin|admin|refund
+	AmountCents int64     `json:"amount_cents"`              // 正为入账，负为出账
+	BalanceAfter int64    `json:"balance_after"`
+	Ref         string    `gorm:"size:64;index" json:"ref"` // 订单号/来源
+	Remark      string    `gorm:"size:255" json:"remark"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// CheckinRecord 每日签到记录（每人每天一条）。参考 all-api-hub 的签到奖励。
+type CheckinRecord struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      int       `gorm:"index;not null;uniqueIndex:idx_user_day" json:"user_id"`
+	Day         string    `gorm:"size:10;not null;uniqueIndex:idx_user_day" json:"day"` // YYYY-MM-DD
+	RewardCents int64     `json:"reward_cents"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 // AllModels 返回需要 AutoMigrate 的全部模型。
 func AllModels() []interface{} {
 	return []interface{}{
@@ -231,5 +262,8 @@ func AllModels() []interface{} {
 		&RenewalRecord{},
 		&AuditLog{},
 		&Setting{},
+		&Wallet{},
+		&WalletTransaction{},
+		&CheckinRecord{},
 	}
 }

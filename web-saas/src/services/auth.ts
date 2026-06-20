@@ -55,6 +55,11 @@ export async function fetchClients(params: { offset?: number; limit?: number; se
   return { list: res.data || [], pagination: res.meta?.pagination }
 }
 
+export async function fetchClientDetail(id: number): Promise<NpsClient> {
+  const res = await apiGet<NpsClient>(`/api/clients/${id}`)
+  return res.data
+}
+
 // 新建验证码：返回验证码 id（图片地址为 /api/captcha/{id} 或 /captcha/{id}）
 export async function newCaptcha(): Promise<{ id: string; url: string }> {
   const res = await apiGet<{ captcha_id?: string; id?: string }>('/api/captcha/new')

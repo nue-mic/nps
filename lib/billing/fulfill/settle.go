@@ -36,6 +36,13 @@ func SettleOrder(db *billing.DB, store NpsStore, orderNo, channel, tradeNo strin
 		AmountCents: order.AmountCents, Status: "success", SignOK: true, PaidAt: &paidAt, CreatedAt: now,
 	})
 
+	// 充值订单：入账到钱包余额，不开通实例。
+	if order.Type == "recharge" {
+		_, err := billing.CreditWallet(db, order.UserID, order.AmountCents, "recharge", orderNo, "余额充值", now)
+		return err
+	}
+
+	// 套餐订单：履约开通/续费实例。
 	var product billing.Product
 	if err := db.First(&product, order.ProductID).Error; err != nil {
 		return err

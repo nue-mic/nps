@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { PageContainer, ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import { Tag, Button, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { fetchClients } from '@/services/auth'
 import type { NpsClient } from '@/services/types'
+import InstanceModal from '@/components/InstanceModal'
 
 function fmtBytes(n?: number): string {
   if (!n || n <= 0) return '0 B'
@@ -20,6 +22,8 @@ function fmtBytes(n?: number): string {
 
 export default function InstancesPage() {
   const actionRef = useRef<ActionType>()
+  const navigate = useNavigate()
+  const [detail, setDetail] = useState<NpsClient | null>(null)
 
   const columns: ProColumns<NpsClient>[] = [
     { title: '实例ID', dataIndex: 'id', width: 90, copyable: true },
@@ -57,11 +61,17 @@ export default function InstancesPage() {
       key: 'op',
       width: 160,
       hideInSearch: true,
-      render: () => [
-        <Button key="renew" size="small" type="primary" disabled>
+      render: (_, r) => [
+        <Button key="renew" size="small" type="primary" onClick={() => navigate('/store')}>
           续费
         </Button>,
-        <Button key="manage" size="small" style={{ marginLeft: 8 }} disabled>
+        <Button
+          key="manage"
+          size="small"
+          style={{ marginLeft: 8 }}
+          onClick={() => setDetail(r)}
+          data-testid={`manage-${r.id}`}
+        >
           管理
         </Button>,
       ],
@@ -98,6 +108,7 @@ export default function InstancesPage() {
         pagination={{ pageSize: 10, showSizeChanger: true }}
         data-testid="instances-table"
       />
+      <InstanceModal instance={detail} open={!!detail} onClose={() => setDetail(null)} />
     </PageContainer>
   )
 }

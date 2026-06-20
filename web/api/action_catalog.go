@@ -112,6 +112,13 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 		{Resource: "saas_admin", Action: "audit_logs", Method: http.MethodGet, Path: "/api/saas/admin/audit-logs", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAuditLogs},
 		{Resource: "saas_admin", Action: "assign_package", Method: http.MethodPost, Path: "/api/saas/admin/users/{id}/actions/assign-package", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAssignPackage},
 		{Resource: "saas", Action: "gen_cert", Method: http.MethodPost, Path: "/api/saas/certs/self-signed", Protected: true, Handler: app.SaasGenerateSelfSignedCert},
+		// 钱包 / 签到（参考 sub2api 自助充值 + all-api-hub 签到）
+		{Resource: "saas", Action: "wallet", Method: http.MethodGet, Path: "/api/saas/wallet", Protected: true, Handler: app.SaasWallet},
+		{Resource: "saas", Action: "recharge", Method: http.MethodPost, Path: "/api/saas/wallet/recharge", Protected: true, Handler: app.SaasRecharge},
+		{Resource: "saas", Action: "pay_balance", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/pay-balance", Protected: true, Handler: app.SaasPayOrderBalance},
+		{Resource: "saas", Action: "checkin_status", Method: http.MethodGet, Path: "/api/saas/checkin/status", Protected: true, Handler: app.SaasCheckinStatus},
+		{Resource: "saas", Action: "checkin", Method: http.MethodPost, Path: "/api/saas/checkin", Protected: true, Handler: app.SaasCheckin},
+		{Resource: "saas_admin", Action: "adjust_balance", Method: http.MethodPost, Path: "/api/saas/admin/users/{id}/actions/adjust-balance", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAdjustBalance},
 		{Resource: "system", Action: "overview", Method: http.MethodGet, Path: "/api/system/overview", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() || scope.CanViewUsage() }), Handler: app.NodeOverview},
 		{Resource: "system", Action: "dashboard", Method: http.MethodGet, Path: "/api/system/dashboard", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.IsFullAccess() }), Handler: app.NodeDashboard},
 		{Resource: "system", Action: "registration", Method: http.MethodGet, Path: "/api/system/registration", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() }), Handler: app.NodeRegistration},

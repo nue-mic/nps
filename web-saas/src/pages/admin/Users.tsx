@@ -9,10 +9,12 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
-import { Button, Tag, App as AntApp } from 'antd'
-import { ClockCircleOutlined, UserAddOutlined, GiftOutlined } from '@ant-design/icons'
+import { Button, Tag, App as AntApp, Space } from 'antd'
+import { ClockCircleOutlined, UserAddOutlined, GiftOutlined, WalletOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { adminListUsers, adminBulkRenew, adminCreateUser, adminAssignPackage, adminListProducts, type SaasUser } from '@/services/admin'
+import { adminAdjustBalance } from '@/services/wallet'
+import { ProFormText as PFText } from '@ant-design/pro-components'
 import type { Product } from '@/services/commerce'
 
 export default function AdminUsers() {
@@ -44,35 +46,65 @@ export default function AdminUsers() {
     {
       title: '操作',
       key: 'op',
-      width: 120,
+      width: 200,
       render: (_, r) => (
-        <ModalForm
-          title={`为用户 ${r.username} 分配套餐`}
-          trigger={
-            <Button size="small" type="link" icon={<GiftOutlined />} data-testid={`assign-${r.id}`}>
-              分配套餐
-            </Button>
-          }
-          modalProps={{ destroyOnClose: true }}
-          onFinish={async (v: { product_id: number }) => {
-            try {
-              const res = await adminAssignPackage(r.id, Number(v.product_id))
-              message.success(`已为 ${r.username} 开通：${(res as { product_name?: string })?.product_name ?? ''}`)
-              actionRef.current?.reload()
-              return true
-            } catch (e) {
-              message.error((e as Error).message)
-              return false
+        <Space size={0}>
+          <ModalForm
+            title={`为用户 ${r.username} 分配套餐`}
+            trigger={
+              <Button size="small" type="link" icon={<GiftOutlined />} data-testid={`assign-${r.id}`}>
+                分配套餐
+              </Button>
             }
-          }}
-        >
-          <ProFormSelect
-            name="product_id"
-            label="选择套餐"
-            rules={[{ required: true }]}
-            options={products.map((p) => ({ value: p.id, label: `${p.name} (¥${(p.price_cents / 100).toFixed(2)})` }))}
-          />
-        </ModalForm>
+            modalProps={{ destroyOnClose: true }}
+            onFinish={async (v: { product_id: number }) => {
+              try {
+                const res = await adminAssignPackage(r.id, Number(v.product_id))
+                message.success(`已为 ${r.username} 开通：${(res as { product_name?: string })?.product_name ?? ''}`)
+                actionRef.current?.reload()
+                return true
+              } catch (e) {
+                message.error((e as Error).message)
+                return false
+              }
+            }}
+          >
+            <ProFormSelect
+              name="product_id"
+              label="选择套餐"
+              rules={[{ required: true }]}
+              options={products.map((p) => ({ value: p.id, label: `${p.name} (¥${(p.price_cents / 100).toFixed(2)})` }))}
+            />
+          </ModalForm>
+          <ModalForm
+            title={`调整 ${r.username} 的余额`}
+            trigger={
+              <Button size="small" type="link" icon={<WalletOutlined />} data-testid={`balance-${r.id}`}>
+                调整余额
+              </Button>
+            }
+            modalProps={{ destroyOnClose: true }}
+            onFinish={async (v: { amount_yuan: number; remark: string }) => {
+              try {
+                await adminAdjustBalance(r.id, Math.round(Number(v.amount_yuan) * 100), v.remark || '')
+                message.success('余额已调整')
+                return true
+              } catch (e) {
+                message.error((e as Error).message)
+                return false
+              }
+            }}
+          >
+            <ProFormDigit
+              name="amount_yuan"
+              label="调整金额(元)"
+              tooltip="正数为增加，负数为扣减"
+              rules={[{ required: true }]}
+              fieldProps={{ precision: 2 }}
+            />
+            <PFText name="remark" label="备注" />
+          </ModalForm>
+        </Space>
       ),
     },
   ]
