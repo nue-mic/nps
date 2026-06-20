@@ -7,19 +7,47 @@ import {
   ShopOutlined,
   ProfileOutlined,
   ApiOutlined,
+  GiftOutlined,
+  ReadOutlined,
+  SettingOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '@/store/app'
 import { logout } from '@/services/auth'
 
-const menuData = [
-  { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
-  { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
-  { path: '/tunnels', name: '隧道配置', icon: <ApiOutlined /> },
-  { path: '/store', name: '购买套餐', icon: <ShopOutlined /> },
-  { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
-]
+function buildMenu(isAdmin: boolean) {
+  const base = [
+    { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
+    { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
+    { path: '/tunnels', name: '隧道配置', icon: <ApiOutlined /> },
+    { path: '/store', name: '购买套餐', icon: <ShopOutlined /> },
+    { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
+    { path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> },
+    { path: '/tutorial', name: '使用教程', icon: <ReadOutlined /> },
+    { path: '/account', name: '账户设置', icon: <UserOutlined /> },
+  ]
+  if (!isAdmin) return base
+  return [
+    ...base,
+    {
+      path: '/admin',
+      name: '运营管理',
+      icon: <SettingOutlined />,
+      routes: [
+        { path: '/admin/products', name: '商品管理' },
+        { path: '/admin/orders', name: '订单管理' },
+        { path: '/admin/codes', name: '激活码管理' },
+        { path: '/admin/channels', name: '渠道管理' },
+        { path: '/admin/servers', name: '服务器管理' },
+        { path: '/admin/users', name: '用户管理' },
+        { path: '/admin/settings', name: '系统设置' },
+        { path: '/admin/audit', name: '审计日志' },
+      ],
+    },
+  ]
+}
 
 export default function BasicLayout() {
   const navigate = useNavigate()
@@ -45,7 +73,7 @@ export default function BasicLayout() {
         },
       }}
       location={{ pathname: location.pathname }}
-      route={{ path: '/', routes: menuData }}
+      route={{ path: '/', routes: buildMenu(!!isAdmin) }}
       menuItemRender={(item, dom) => (
         <a
           onClick={() => {
@@ -60,6 +88,13 @@ export default function BasicLayout() {
           <Dropdown
             menu={{
               items: [
+                {
+                  key: 'account',
+                  icon: <UserOutlined />,
+                  label: '账户设置',
+                  onClick: () => navigate('/account'),
+                },
+                { type: 'divider' },
                 {
                   key: 'logout',
                   icon: <LogoutOutlined />,

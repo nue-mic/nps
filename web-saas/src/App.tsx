@@ -10,6 +10,17 @@ import InstancesPage from '@/pages/Instances'
 import StorePage from '@/pages/Store'
 import OrdersPage from '@/pages/Orders'
 import TunnelsPage from '@/pages/Tunnels'
+import RedeemPage from '@/pages/Redeem'
+import AccountPage from '@/pages/Account'
+import TutorialPage from '@/pages/Tutorial'
+import AdminProducts from '@/pages/admin/Products'
+import AdminOrders from '@/pages/admin/Orders'
+import AdminCodes from '@/pages/admin/Codes'
+import AdminChannels from '@/pages/admin/Channels'
+import AdminServers from '@/pages/admin/Servers'
+import AdminUsers from '@/pages/admin/Users'
+import AdminSettings from '@/pages/admin/Settings'
+import AdminAudit from '@/pages/admin/Audit'
 import type { ReactElement } from 'react'
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -47,6 +58,17 @@ export default function AppRoutes() {
         <Route path="tunnels" element={<TunnelsPage />} />
         <Route path="store" element={<StorePage />} />
         <Route path="orders" element={<OrdersPage />} />
+        <Route path="redeem" element={<RedeemPage />} />
+        <Route path="account" element={<AccountPage />} />
+        <Route path="tutorial" element={<TutorialPage />} />
+        <Route path="admin/products" element={<AdminProducts />} />
+        <Route path="admin/orders" element={<AdminOrders />} />
+        <Route path="admin/codes" element={<AdminCodes />} />
+        <Route path="admin/channels" element={<AdminChannels />} />
+        <Route path="admin/servers" element={<AdminServers />} />
+        <Route path="admin/users" element={<AdminUsers />} />
+        <Route path="admin/settings" element={<AdminSettings />} />
+        <Route path="admin/audit" element={<AdminAudit />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

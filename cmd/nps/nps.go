@@ -387,6 +387,7 @@ func initializeSaasStore(cfg *servercfg.Snapshot) {
 	}
 	if enabled {
 		logs.Info("saas store ready (driver=%s)", saasCfg.Driver)
+		billing.StartBackground(billing.GlobalDB)
 	}
 }
 
