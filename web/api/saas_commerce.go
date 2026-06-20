@@ -1,0 +1,356 @@
+package api
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/djylb/nps/lib/billing"
+	billingfulfill "github.com/djylb/nps/lib/billing/fulfill"
+	"github.com/djylb/nps/lib/billing/payment"
+	"github.com/djylb/nps/lib/common"
+	"github.com/djylb/nps/lib/file"
+)
+
+// ---------- 公共辅助 ----------
+
+func saasDB() *billing.DB { return billing.GlobalDB }
+
+func saasReady(c Context) bool {
+	if saasDB() == nil || !saasDB().Ready() {
+		respondManagementErrorMessage(c, http.StatusServiceUnavailable, "saas_unavailable", "saas store not ready", nil)
+		return false
+	}
+	return true
+}
+
+func saasActorUserID(c Context) (int, bool) {
+	a := c.Actor()
+	if a == nil {
+		return 0, false
+	}
+	if v := strings.TrimSpace(a.Attributes["user_id"]); v != "" {
+		if id, err := strconv.Atoi(v); err == nil && id > 0 {
+			return id, true
+		}
+	}
+	return 0, false
+}
+
+func saasMeta(c Context) ManagementResponseMeta {
+	return managementResponseMeta(c, common.TimeNow().Unix(), "")
+}
+
+// ---------- 商城（登录可见） ----------
+
+type storefrontGroup struct {
+	billing.ProductGroup
+	Products []billing.Product `json:"products"`
+}
+
+func (a *App) SaasStorefront(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	db := saasDB()
+	var groups []billing.ProductGroup
+	db.Where("status = 1").Order("sort asc, id asc").Find(&groups)
+	var products []billing.Product
+	db.Where("status = 1").Order("sort asc, id asc").Find(&products)
+
+	byGroup := map[uint][]billing.Product{}
+	for _, p := range products {
+		byGroup[p.GroupID] = append(byGroup[p.GroupID], p)
+	}
+	out := make([]storefrontGroup, 0, len(groups))
+	for _, g := range groups {
+		out = append(out, storefrontGroup{ProductGroup: g, Products: byGroup[g.ID]})
+	}
+	respondManagementData(c, http.StatusOK, out, saasMeta(c))
+}
+
+// ---------- 订单 ----------
+
+type createOrderRequest struct {
+	ProductID  uint   `json:"product_id"`
+	Qty        int    `json:"qty"`
+	ServerID   *uint  `json:"server_id"`
+	PayChannel string `json:"pay_channel"`
+}
+
+func (a *App) SaasCreateOrder(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	userID, ok := saasActorUserID(c)
+	if !ok {
+		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can place orders", nil)
+		return
+	}
+	var body createOrderRequest
+	if !decodeCanonicalJSONObject(c, &body) {
+		return
+	}
+	if body.Qty <= 0 {
+		body.Qty = 1
+	}
+	db := saasDB()
+	var product billing.Product
+	if err := db.First(&product, body.ProductID).Error; err != nil || product.Status != 1 {
+		respondManagementErrorMessage(c, http.StatusNotFound, "product_not_found", "product not found", nil)
+		return
+	}
+	now := common.TimeNow()
+	order := billing.Order{
+		OrderNo:     billing.NewOrderNo(now),
+		UserID:      userID,
+		Username:    strings.TrimSpace(c.Actor().Username),
+		ProductID:   product.ID,
+		ProductName: product.Name,
+		Qty:         body.Qty,
+		AmountCents: product.PriceCents * int64(body.Qty),
+		Currency:    billing.LoadConfig().Currency,
+		Status:      "pending",
+		PayChannel:  strings.TrimSpace(body.PayChannel),
+		ServerID:    body.ServerID,
+		ExpireTime:  now.Add(30 * time.Minute),
+		CreatedAt:   now,
+	}
+	if err := db.Create(&order).Error; err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	respondManagementData(c, http.StatusOK, order, saasMeta(c))
+}
+
+func (a *App) SaasListOrders(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	db := saasDB()
+	var orders []billing.Order
+	q := db.Order("id desc").Limit(500)
+	if userID, ok := saasActorUserID(c); ok {
+		q = q.Where("user_id = ?", userID)
+	} else if !c.Actor().IsAdmin {
+		respondManagementData(c, http.StatusOK, []billing.Order{}, saasMeta(c))
+		return
+	}
+	q.Find(&orders)
+	respondManagementData(c, http.StatusOK, orders, saasMeta(c))
+}
+
+func (a *App) loadOwnedOrder(c Context, orderNo string) (*billing.Order, bool) {
+	db := saasDB()
+	var order billing.Order
+	if err := db.Where("order_no = ?", orderNo).First(&order).Error; err != nil {
+		respondManagementErrorMessage(c, http.StatusNotFound, "order_not_found", "order not found", nil)
+		return nil, false
+	}
+	if userID, ok := saasActorUserID(c); ok && order.UserID != userID {
+		respondManagementErrorMessage(c, http.StatusForbidden, "forbidden", "not your order", nil)
+		return nil, false
+	}
+	return &order, true
+}
+
+func (a *App) SaasGetOrder(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	order, ok := a.loadOwnedOrder(c, c.String("id"))
+	if !ok {
+		return
+	}
+	respondManagementData(c, http.StatusOK, order, saasMeta(c))
+}
+
+// SaasPayOrder 发起支付，返回支付方式与跳转地址。
+func (a *App) SaasPayOrder(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	order, ok := a.loadOwnedOrder(c, c.String("id"))
+	if !ok {
+		return
+	}
+	if order.Status != "pending" {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "order_not_payable", "order is not pending", nil)
+		return
+	}
+	cfg, channel := a.resolvePaymentConfig(order.PayChannel)
+	provider, err := payment.Get(channel)
+	if err != nil {
+		respondManagementError(c, http.StatusBadRequest, err)
+		return
+	}
+	base := a.publicBaseURL(c)
+	res, err := provider.Create(cfg, payment.CreateInput{
+		OutTradeNo:  order.OrderNo,
+		Name:        order.ProductName,
+		AmountCents: order.AmountCents,
+		NotifyURL:   base + "/pay/notify/" + channel,
+		ReturnURL:   base + "/orders",
+		ClientIP:    c.ClientIP(),
+	})
+	if err != nil {
+		respondManagementError(c, http.StatusBadGateway, err)
+		return
+	}
+	order.PayChannel = channel
+	saasDB().Model(&billing.Order{}).Where("order_no = ?", order.OrderNo).Update("pay_channel", channel)
+	respondManagementData(c, http.StatusOK, map[string]any{
+		"order_no": order.OrderNo,
+		"method":   res.Method,
+		"pay_url":  res.PayURL,
+		"qrcode":   res.QRCode,
+		"channel":  res.Channel,
+	}, saasMeta(c))
+}
+
+// SaasSimulatePay 模拟支付成功（仅 manual 通道，用于无网关环境/测试）：标记已付并履约。
+func (a *App) SaasSimulatePay(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	order, ok := a.loadOwnedOrder(c, c.String("id"))
+	if !ok {
+		return
+	}
+	_, channel := a.resolvePaymentConfig(order.PayChannel)
+	if channel != "manual" {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "simulate_not_allowed", "simulate pay only for manual channel", nil)
+		return
+	}
+	if order.Status == "paid" {
+		respondManagementData(c, http.StatusOK, order, saasMeta(c))
+		return
+	}
+	if err := a.markOrderPaidAndFulfill(order, "manual", "SIMULATED-"+order.OrderNo); err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	var updated billing.Order
+	saasDB().Where("order_no = ?", order.OrderNo).First(&updated)
+	respondManagementData(c, http.StatusOK, updated, saasMeta(c))
+}
+
+// markOrderPaidAndFulfill 是支付成功后的统一收口：置订单 paid、写支付流水、执行履约。
+func (a *App) markOrderPaidAndFulfill(order *billing.Order, channel, tradeNo string) error {
+	return billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, channel, tradeNo, common.TimeNow())
+}
+
+// resolvePaymentConfig 解析支付通道配置：优先 epay(已配置)，否则 manual。
+func (a *App) resolvePaymentConfig(preferred string) (payment.Config, string) {
+	db := saasDB()
+	get := func(key string) string {
+		var s billing.Setting
+		if err := db.First(&s, "key = ?", key).Error; err == nil {
+			return strings.TrimSpace(s.Value)
+		}
+		return ""
+	}
+	gateway, pid, key := get("epay_gateway"), get("epay_pid"), get("epay_key")
+	epayReady := gateway != "" && pid != "" && key != ""
+
+	channel := strings.ToLower(strings.TrimSpace(preferred))
+	if channel == "" {
+		if epayReady {
+			channel = "epay"
+		} else {
+			channel = "manual"
+		}
+	}
+	if channel == "epay" && !epayReady {
+		channel = "manual"
+	}
+	return payment.Config{
+		Channel: channel, Gateway: gateway, PID: pid, Key: key, PayType: get("epay_type"),
+	}, channel
+}
+
+func (a *App) publicBaseURL(c Context) string {
+	scheme := "http"
+	if strings.EqualFold(c.RequestHeader("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	host := strings.TrimSpace(c.Host())
+	if host == "" {
+		host = "127.0.0.1:8081"
+	}
+	return scheme + "://" + host
+}
+
+// ---------- 管理端商品 ----------
+
+func (a *App) SaasAdminListProducts(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	db := saasDB()
+	var groups []billing.ProductGroup
+	db.Order("sort asc, id asc").Find(&groups)
+	var products []billing.Product
+	db.Order("sort asc, id asc").Find(&products)
+	respondManagementData(c, http.StatusOK, map[string]any{"groups": groups, "products": products}, saasMeta(c))
+}
+
+func (a *App) SaasAdminCreateProduct(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	var p billing.Product
+	if !decodeCanonicalJSONObject(c, &p) {
+		return
+	}
+	p.ID = 0
+	if strings.TrimSpace(p.Type) == "" {
+		p.Type = "subscription"
+	}
+	if strings.TrimSpace(p.ProvisionMode) == "" {
+		p.ProvisionMode = "auto"
+	}
+	p.CreatedAt = common.TimeNow()
+	if err := saasDB().Create(&p).Error; err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	respondManagementData(c, http.StatusOK, p, saasMeta(c))
+}
+
+func (a *App) SaasAdminCreateGroup(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	var g billing.ProductGroup
+	if !decodeCanonicalJSONObject(c, &g) {
+		return
+	}
+	g.ID = 0
+	g.CreatedAt = common.TimeNow()
+	if err := saasDB().Create(&g).Error; err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	respondManagementData(c, http.StatusOK, g, saasMeta(c))
+}
+
+func (a *App) SaasAdminListOrders(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	var orders []billing.Order
+	saasDB().Order("id desc").Limit(1000).Find(&orders)
+	respondManagementData(c, http.StatusOK, orders, saasMeta(c))
+}

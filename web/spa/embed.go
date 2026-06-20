@@ -51,10 +51,14 @@ func isReservedPath(rel string) bool {
 //   - 命中嵌入的真实文件（如 /assets/*.js、/favicon）→ 直接返回该文件；
 //   - 带扩展名但文件不存在 → 走 fallback（通常 404）；
 //   - 其余（前端导航路由，如 /、/login、/dashboard）→ 返回 index.html；
-//   - 保留后端前缀（/api 等）→ 走 fallback，绝不被 SPA 吞掉。
+//   - 保留后端前缀（/api 等）、base 之外的路径 → 走 fallback，绝不被 SPA 吞掉。
 //
+// 当 closeOnNotFound 为 true（严格反扫描模式）时，SPA 回退整体让位，未命中一律走 fallback。
 // 若 SPA 未嵌入，则原样返回 fallback。
-func Fallback(basePath string, fallback gin.HandlerFunc) gin.HandlerFunc {
+func Fallback(basePath string, closeOnNotFound bool, fallback gin.HandlerFunc) gin.HandlerFunc {
+	if closeOnNotFound {
+		return fallback
+	}
 	distFS, err := DistFS()
 	if err != nil || !Available() {
 		return fallback
@@ -71,19 +75,27 @@ func Fallback(basePath string, fallback gin.HandlerFunc) gin.HandlerFunc {
 			fallback(c)
 			return
 		}
-		rel := c.Request.URL.Path
+		reqPath := c.Request.URL.Path
+		// 仅服务 base 路径之内的请求，保持子路径部署的隔离性。
+		if prefix != "" && reqPath != prefix && !strings.HasPrefix(reqPath, prefix+"/") {
+			fallback(c)
+			return
+		}
+		rel := reqPath
 		if prefix != "" {
-			rel = strings.TrimPrefix(rel, prefix)
+			rel = strings.TrimPrefix(reqPath, prefix)
 		}
 		if rel == "" {
 			rel = "/"
 		}
+		// 规范化（折叠 // 等），避免绕过保留前缀判断。
+		rel = path.Clean(rel)
 		if isReservedPath(rel) {
 			fallback(c)
 			return
 		}
 
-		clean := strings.TrimPrefix(path.Clean(rel), "/")
+		clean := strings.TrimPrefix(rel, "/")
 		if clean != "" && clean != "." {
 			if f, openErr := distFS.Open(clean); openErr == nil {
 				info, statErr := f.Stat()

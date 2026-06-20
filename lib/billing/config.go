@@ -57,6 +57,11 @@ func Init(cfg Config) (bool, error) {
 		_ = db.Close()
 		return true, err
 	}
+	if err := SeedDefaults(db); err != nil {
+		// 种子失败不致命：记录由上层处理，仍可用空商城。
+		GlobalDB = db
+		return true, err
+	}
 	GlobalDB = db
 	return true, nil
 }

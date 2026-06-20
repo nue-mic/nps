@@ -70,8 +70,9 @@ func TestWebBaseURLPrefix(t *testing.T) {
 	baseResp := httptest.NewRecorder()
 	baseReq := httptest.NewRequest(http.MethodGet, "/nps", nil)
 	handler.ServeHTTP(baseResp, baseReq)
-	if baseResp.Code != http.StatusNotFound {
-		t.Fatalf("GET /nps status = %d, want 404", baseResp.Code)
+	// 新版 SPA 挂载在 web_base_url(/nps) 根路径，返回前端 index.html 外壳。
+	if baseResp.Code != http.StatusOK || !strings.Contains(baseResp.Body.String(), "id=\"root\"") {
+		t.Fatalf("GET /nps status = %d, want SPA shell (200)", baseResp.Code)
 	}
 
 	adminCookies := sessionCookiesFromIdentity(t, servercfg.Current(), (&webservice.SessionIdentity{

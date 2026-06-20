@@ -79,6 +79,16 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 	}
 	return []ActionSpec{
 		{Resource: "saas", Action: "overview", Method: http.MethodGet, Path: "/api/saas/me/overview", Protected: true, Handler: app.SaasMeOverview},
+		{Resource: "saas", Action: "storefront", Method: http.MethodGet, Path: "/api/saas/storefront", Protected: true, Handler: app.SaasStorefront},
+		{Resource: "saas", Action: "orders_list", Method: http.MethodGet, Path: "/api/saas/orders", Protected: true, Handler: app.SaasListOrders},
+		{Resource: "saas", Action: "orders_create", Method: http.MethodPost, Path: "/api/saas/orders", Protected: true, Handler: app.SaasCreateOrder},
+		{Resource: "saas", Action: "order_get", Method: http.MethodGet, Path: "/api/saas/orders/{id}", Protected: true, Handler: app.SaasGetOrder},
+		{Resource: "saas", Action: "order_pay", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/pay", Protected: true, Handler: app.SaasPayOrder},
+		{Resource: "saas", Action: "order_simulate_pay", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/simulate-pay", Protected: true, Handler: app.SaasSimulatePay},
+		{Resource: "saas_admin", Action: "products_list", Method: http.MethodGet, Path: "/api/saas/admin/products", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListProducts},
+		{Resource: "saas_admin", Action: "products_create", Method: http.MethodPost, Path: "/api/saas/admin/products", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateProduct},
+		{Resource: "saas_admin", Action: "groups_create", Method: http.MethodPost, Path: "/api/saas/admin/product-groups", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateGroup},
+		{Resource: "saas_admin", Action: "orders_list", Method: http.MethodGet, Path: "/api/saas/admin/orders", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListOrders},
 		{Resource: "system", Action: "overview", Method: http.MethodGet, Path: "/api/system/overview", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() || scope.CanViewUsage() }), Handler: app.NodeOverview},
 		{Resource: "system", Action: "dashboard", Method: http.MethodGet, Path: "/api/system/dashboard", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.IsFullAccess() }), Handler: app.NodeDashboard},
 		{Resource: "system", Action: "registration", Method: http.MethodGet, Path: "/api/system/registration", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() }), Handler: app.NodeRegistration},
