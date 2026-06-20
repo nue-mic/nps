@@ -108,10 +108,17 @@ export interface SaasUser {
 }
 export async function adminListUsers(): Promise<SaasUser[]> {
   const res = await apiGet<SaasUser[]>('/api/users', { params: { offset: 0, limit: 500 } })
-  return res.data || []
+  // 倒序：最新创建的用户排在最前，便于管理。
+  return (res.data || []).slice().reverse()
 }
 export async function adminBulkRenew(userIds: number[], days: number) {
   return (await apiPost('/api/saas/admin/users/actions/bulk-renew', { user_ids: userIds, days })).data
+}
+export async function adminCreateUser(username: string, password: string) {
+  return (await apiPost('/api/users', { username, password })).data
+}
+export async function adminAssignPackage(userId: number, productId: number) {
+  return (await apiPost(`/api/saas/admin/users/${userId}/actions/assign-package`, { product_id: productId })).data
 }
 
 // ---------- 设置 / 审计 ----------
@@ -139,4 +146,15 @@ export async function adminAuditLogs(): Promise<AuditLog[]> {
 // ---------- 账户 ----------
 export async function changePassword(oldPassword: string, newPassword: string) {
   return (await apiPost('/api/saas/me/change-password', { old_password: oldPassword, new_password: newPassword })).data
+}
+
+export interface PublicSettings {
+  site_name?: string
+  site_icp?: string
+  site_customer?: string
+  announcement?: string
+  epay_ready?: boolean
+}
+export async function fetchPublicSettings(): Promise<PublicSettings> {
+  return (await apiGet<PublicSettings>('/api/saas/public/settings')).data || {}
 }

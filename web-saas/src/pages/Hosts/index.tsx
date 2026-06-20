@@ -14,11 +14,13 @@ import { PlusOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { fetchHosts, createHost, deleteHost, type Host } from '@/services/host'
 import { fetchClients } from '@/services/auth'
 import type { NpsClient } from '@/services/types'
+import CertModal from '@/components/CertModal'
 
 export default function HostsPage() {
   const actionRef = useRef<ActionType>()
   const { message } = AntApp.useApp()
   const [clients, setClients] = useState<NpsClient[]>([])
+  const [certHost, setCertHost] = useState<Host | null>(null)
 
   useEffect(() => {
     fetchClients({ offset: 0, limit: 100 }).then((r) => setClients(r.list))
@@ -53,10 +55,14 @@ export default function HostsPage() {
     {
       title: '操作',
       key: 'op',
-      width: 80,
+      width: 150,
       hideInSearch: true,
-      render: (_, r) => (
+      render: (_, r) => [
+        <Button key="cert" size="small" type="link" onClick={() => setCertHost(r)} data-testid={`cert-${r.id}`}>
+          证书
+        </Button>,
         <Popconfirm
+          key="del"
           title="确认删除该域名？"
           onConfirm={async () => {
             await deleteHost(r.id)
@@ -65,8 +71,8 @@ export default function HostsPage() {
           }}
         >
           <Button size="small" danger type="link">删除</Button>
-        </Popconfirm>
-      ),
+        </Popconfirm>,
+      ],
     },
   ]
 
@@ -140,6 +146,14 @@ export default function HostsPage() {
             <ProFormText name="remark" label="备注" />
           </ModalForm>,
         ]}
+      />
+      <CertModal
+        host={certHost}
+        open={!!certHost}
+        onClose={(changed) => {
+          setCertHost(null)
+          if (changed) actionRef.current?.reload()
+        }}
       />
     </PageContainer>
   )

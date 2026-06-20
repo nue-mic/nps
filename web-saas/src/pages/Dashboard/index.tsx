@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { PageContainer, StatisticCard, ProCard } from '@ant-design/pro-components'
-import { Typography, Tag } from 'antd'
-import { DesktopOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined } from '@ant-design/icons'
+import { Typography, Tag, Alert } from 'antd'
+import { NotificationOutlined, DesktopOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined } from '@ant-design/icons'
 import { fetchClients, fetchSaasOverview } from '@/services/auth'
+import { fetchPublicSettings, type PublicSettings } from '@/services/admin'
 import type { NpsClient, SaasOverview } from '@/services/types'
 
 const { Statistic } = StatisticCard
@@ -10,17 +11,20 @@ const { Statistic } = StatisticCard
 export default function DashboardPage() {
   const [clients, setClients] = useState<NpsClient[]>([])
   const [overview, setOverview] = useState<SaasOverview>()
+  const [settings, setSettings] = useState<PublicSettings>()
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     ;(async () => {
       try {
-        const [c, o] = await Promise.all([
+        const [c, o, s] = await Promise.all([
           fetchClients({ offset: 0, limit: 1000 }),
           fetchSaasOverview().catch(() => undefined),
+          fetchPublicSettings().catch(() => undefined),
         ])
         setClients(c.list)
         setOverview(o)
+        setSettings(s)
       } finally {
         setLoading(false)
       }
@@ -40,6 +44,18 @@ export default function DashboardPage() {
         overview?.saas?.enabled ? <Tag color="cyan" data-testid="saas-tag">SaaS · {overview.saas.driver}</Tag> : undefined
       }
     >
+      {settings?.announcement ? (
+        <Alert
+          style={{ marginBottom: 16 }}
+          type="info"
+          showIcon
+          icon={<NotificationOutlined />}
+          message="站点公告"
+          description={settings.announcement}
+          data-testid="announcement"
+        />
+      ) : null}
+
       <StatisticCard.Group direction="row" loading={loading} data-testid="kpi-group">
         <StatisticCard
           statistic={{

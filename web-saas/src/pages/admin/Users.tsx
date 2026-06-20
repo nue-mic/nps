@@ -1,14 +1,29 @@
-import { useRef, useState } from 'react'
-import { PageContainer, ProTable, ModalForm, ProFormDigit, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useEffect, useRef, useState } from 'react'
+import {
+  PageContainer,
+  ProTable,
+  ModalForm,
+  ProFormDigit,
+  ProFormText,
+  ProFormSelect,
+  type ActionType,
+  type ProColumns,
+} from '@ant-design/pro-components'
 import { Button, Tag, App as AntApp } from 'antd'
-import { ClockCircleOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, UserAddOutlined, GiftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { adminListUsers, adminBulkRenew, type SaasUser } from '@/services/admin'
+import { adminListUsers, adminBulkRenew, adminCreateUser, adminAssignPackage, adminListProducts, type SaasUser } from '@/services/admin'
+import type { Product } from '@/services/commerce'
 
 export default function AdminUsers() {
   const actionRef = useRef<ActionType>()
   const { message } = AntApp.useApp()
   const [selected, setSelected] = useState<number[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+
+  useEffect(() => {
+    adminListProducts().then((r) => setProducts(r.products))
+  }, [])
 
   const columns: ProColumns<SaasUser>[] = [
     { title: 'ID', dataIndex: 'id', width: 60 },
@@ -22,14 +37,48 @@ export default function AdminUsers() {
     {
       title: '到期时间',
       dataIndex: 'expire_at',
-      width: 170,
+      width: 160,
       render: (_, r) => (r.expire_at && r.expire_at > 0 ? dayjs(r.expire_at * 1000).format('YYYY-MM-DD') : '永久'),
     },
     { title: '实例上限', dataIndex: 'max_clients', width: 90 },
+    {
+      title: '操作',
+      key: 'op',
+      width: 120,
+      render: (_, r) => (
+        <ModalForm
+          title={`为用户 ${r.username} 分配套餐`}
+          trigger={
+            <Button size="small" type="link" icon={<GiftOutlined />} data-testid={`assign-${r.id}`}>
+              分配套餐
+            </Button>
+          }
+          modalProps={{ destroyOnClose: true }}
+          onFinish={async (v: { product_id: number }) => {
+            try {
+              const res = await adminAssignPackage(r.id, Number(v.product_id))
+              message.success(`已为 ${r.username} 开通：${(res as { product_name?: string })?.product_name ?? ''}`)
+              actionRef.current?.reload()
+              return true
+            } catch (e) {
+              message.error((e as Error).message)
+              return false
+            }
+          }}
+        >
+          <ProFormSelect
+            name="product_id"
+            label="选择套餐"
+            rules={[{ required: true }]}
+            options={products.map((p) => ({ value: p.id, label: `${p.name} (¥${(p.price_cents / 100).toFixed(2)})` }))}
+          />
+        </ModalForm>
+      ),
+    },
   ]
 
   return (
-    <PageContainer title="用户管理" subTitle="NPS 用户有效期与批量续费">
+    <PageContainer title="用户管理" subTitle="手动建用户、分配套餐、批量续费">
       <ProTable<SaasUser>
         actionRef={actionRef}
         rowKey="id"
@@ -43,10 +92,34 @@ export default function AdminUsers() {
         }}
         toolBarRender={() => [
           <ModalForm
+            key="create"
+            title="新建用户"
+            trigger={
+              <Button type="primary" icon={<UserAddOutlined />} data-testid="new-user">
+                新建用户
+              </Button>
+            }
+            modalProps={{ destroyOnClose: true }}
+            onFinish={async (v: { username: string; password: string }) => {
+              try {
+                await adminCreateUser(v.username, v.password)
+                message.success('用户已创建')
+                actionRef.current?.reload()
+                return true
+              } catch (e) {
+                message.error((e as Error).message)
+                return false
+              }
+            }}
+          >
+            <ProFormText name="username" label="用户名" rules={[{ required: true }]} />
+            <ProFormText.Password name="password" label="密码" rules={[{ required: true, min: 6 }]} />
+          </ModalForm>,
+          <ModalForm
             key="renew"
             title={`批量续费（已选 ${selected.length} 个用户）`}
             trigger={
-              <Button type="primary" icon={<ClockCircleOutlined />} disabled={selected.length === 0} data-testid="bulk-renew">
+              <Button icon={<ClockCircleOutlined />} disabled={selected.length === 0} data-testid="bulk-renew">
                 批量续费
               </Button>
             }

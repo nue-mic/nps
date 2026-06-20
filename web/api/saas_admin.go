@@ -1,12 +1,16 @@
 package api
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/djylb/nps/lib/billing"
+	billingfulfill "github.com/djylb/nps/lib/billing/fulfill"
 	"github.com/djylb/nps/lib/common"
 	"github.com/djylb/nps/lib/file"
 )
@@ -348,4 +352,82 @@ func (a *App) SaasAdminAuditLogs(c Context) {
 	var logs []billing.AuditLog
 	saasDB().Order("id desc").Limit(1000).Find(&logs)
 	respondManagementData(c, http.StatusOK, logs, saasMeta(c))
+}
+
+// ---------- 管理员给用户分配套餐（免支付开通） ----------
+
+func genVKey() string {
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// ensureUserClient 确保用户拥有一个客户端实例（手动建的用户默认无实例），无则创建。
+func ensureUserClient(uid int) (*file.Client, error) {
+	db := file.GetDb()
+	for _, cl := range db.GetClientsByUserId(uid) {
+		if cl != nil && cl.OwnerUserID == uid {
+			return cl, nil
+		}
+	}
+	var vkey string
+	for i := 0; i < 6; i++ {
+		vkey = genVKey()
+		if _, err := db.GetClientByVerifyKey(vkey); err != nil {
+			break
+		}
+	}
+	cl := file.NewClient(vkey, false, false)
+	cl.OwnerUserID = uid
+	cl.UserId = uid
+	cl.Remark = "管理员分配"
+	cl.Status = true
+	if err := db.NewClient(cl); err != nil {
+		return nil, err
+	}
+	return cl, nil
+}
+
+type assignPackageRequest struct {
+	ProductID uint `json:"product_id"`
+}
+
+// SaasAdminAssignPackage 管理员为指定用户分配套餐（免支付直接开通/续费）。
+func (a *App) SaasAdminAssignPackage(c Context) {
+	setManagementNoStoreHeaders(c)
+	if !saasReady(c) {
+		return
+	}
+	uid, err := strconv.Atoi(strings.TrimSpace(c.String("id")))
+	if err != nil || uid <= 0 {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "invalid_user", "无效的用户 ID", nil)
+		return
+	}
+	var body assignPackageRequest
+	if !decodeCanonicalJSONObject(c, &body) {
+		return
+	}
+	var product billing.Product
+	if err := saasDB().First(&product, body.ProductID).Error; err != nil {
+		respondManagementErrorMessage(c, http.StatusNotFound, "product_not_found", "套餐不存在", nil)
+		return
+	}
+	if _, err := ensureUserClient(uid); err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	now := common.TimeNow()
+	operator := "admin"
+	if c.Actor() != nil {
+		operator = c.Actor().Username
+	}
+	if _, err := billingfulfill.Apply(saasDB(), file.GetDb(), billingfulfill.Request{
+		UserID: uid, Product: &product, Source: "admin",
+		SourceRef: fmt.Sprintf("assign-%d-%d", uid, now.UnixNano()), Operator: operator, Now: now,
+	}); err != nil {
+		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	a.writeAudit(c, "user.assign_package", "user", strconv.Itoa(uid), map[string]any{"product_id": product.ID, "product": product.Name})
+	respondManagementData(c, http.StatusOK, map[string]any{"assigned": true, "product_name": product.Name}, saasMeta(c))
 }
