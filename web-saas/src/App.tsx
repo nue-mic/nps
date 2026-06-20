@@ -10,6 +10,7 @@ import InstancesPage from '@/pages/Instances'
 import StorePage from '@/pages/Store'
 import OrdersPage from '@/pages/Orders'
 import TunnelsPage from '@/pages/Tunnels'
+import HostsPage from '@/pages/Hosts'
 import RedeemPage from '@/pages/Redeem'
 import AccountPage from '@/pages/Account'
 import TutorialPage from '@/pages/Tutorial'
@@ -56,6 +57,7 @@ export default function AppRoutes() {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="instances" element={<InstancesPage />} />
         <Route path="tunnels" element={<TunnelsPage />} />
+        <Route path="hosts" element={<HostsPage />} />
         <Route path="store" element={<StorePage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="redeem" element={<RedeemPage />} />

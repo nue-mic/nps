@@ -11,6 +11,7 @@ import {
   ReadOutlined,
   SettingOutlined,
   UserOutlined,
+  GlobalOutlined,
 } from '@ant-design/icons'
 import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -22,6 +23,7 @@ function buildMenu(isAdmin: boolean) {
     { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
     { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
     { path: '/tunnels', name: '隧道配置', icon: <ApiOutlined /> },
+    { path: '/hosts', name: '域名转发', icon: <GlobalOutlined /> },
     { path: '/store', name: '购买套餐', icon: <ShopOutlined /> },
     { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
     { path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> },
