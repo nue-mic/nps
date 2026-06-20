@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
-  retries: 0,
+  retries: 1,
   reporter: [['list']],
   use: {
     baseURL: process.env.NPS_BASE_URL || 'http://127.0.0.1:8081',

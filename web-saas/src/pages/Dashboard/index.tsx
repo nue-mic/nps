@@ -5,7 +5,9 @@ import { NotificationOutlined, DesktopOutlined, CheckCircleOutlined, ClockCircle
 import { fetchClients, fetchSaasOverview } from '@/services/auth'
 import { fetchPublicSettings, type PublicSettings } from '@/services/admin'
 import { checkinStatus, doCheckin } from '@/services/wallet'
+import { fetchUsageTrend, type UsageSnapshot } from '@/services/usage'
 import { yuan } from '@/services/commerce'
+import UsageChart from '@/components/UsageChart'
 import type { NpsClient, SaasOverview } from '@/services/types'
 
 const { Statistic } = StatisticCard
@@ -19,15 +21,17 @@ export default function DashboardPage() {
   const [checked, setChecked] = useState(false)
   const [reward, setReward] = useState(0)
   const [checkinBusy, setCheckinBusy] = useState(false)
+  const [trend, setTrend] = useState<UsageSnapshot[]>([])
 
   useEffect(() => {
     ;(async () => {
       try {
-        const [c, o, s, ci] = await Promise.all([
+        const [c, o, s, ci, ut] = await Promise.all([
           fetchClients({ offset: 0, limit: 1000 }),
           fetchSaasOverview().catch(() => undefined),
           fetchPublicSettings().catch(() => undefined),
           checkinStatus().catch(() => undefined),
+          fetchUsageTrend().catch(() => undefined),
         ])
         setClients(c.list)
         setOverview(o)
@@ -36,6 +40,7 @@ export default function DashboardPage() {
           setChecked(ci.checked)
           setReward(ci.reward_cents)
         }
+        if (ut) setTrend(ut.trend || [])
       } finally {
         setLoading(false)
       }
@@ -110,6 +115,10 @@ export default function DashboardPage() {
           }}
         />
       </StatisticCard.Group>
+
+      <ProCard style={{ marginTop: 16 }} title="流量用量趋势" data-testid="usage-card">
+        <UsageChart data={trend} />
+      </ProCard>
 
       <ProCard
         style={{ marginTop: 16 }}

@@ -119,6 +119,18 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 		{Resource: "saas", Action: "checkin_status", Method: http.MethodGet, Path: "/api/saas/checkin/status", Protected: true, Handler: app.SaasCheckinStatus},
 		{Resource: "saas", Action: "checkin", Method: http.MethodPost, Path: "/api/saas/checkin", Protected: true, Handler: app.SaasCheckin},
 		{Resource: "saas_admin", Action: "adjust_balance", Method: http.MethodPost, Path: "/api/saas/admin/users/{id}/actions/adjust-balance", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAdjustBalance},
+		// 用量趋势（参考 sub2api 用量看板）
+		{Resource: "saas", Action: "usage_trend", Method: http.MethodGet, Path: "/api/saas/usage/trend", Protected: true, Handler: app.SaasUsageTrend},
+		// 工单 / 客服
+		{Resource: "saas", Action: "tickets_list", Method: http.MethodGet, Path: "/api/saas/tickets", Protected: true, Handler: app.SaasListTickets},
+		{Resource: "saas", Action: "ticket_create", Method: http.MethodPost, Path: "/api/saas/tickets", Protected: true, Handler: app.SaasCreateTicket},
+		{Resource: "saas", Action: "ticket_get", Method: http.MethodGet, Path: "/api/saas/tickets/{id}", Protected: true, Handler: app.SaasGetTicket},
+		{Resource: "saas", Action: "ticket_reply", Method: http.MethodPost, Path: "/api/saas/tickets/{id}/actions/reply", Protected: true, Handler: app.SaasReplyTicket},
+		{Resource: "saas", Action: "ticket_close", Method: http.MethodPost, Path: "/api/saas/tickets/{id}/actions/close", Protected: true, Handler: app.SaasCloseTicket},
+		{Resource: "saas_admin", Action: "tickets_list", Method: http.MethodGet, Path: "/api/saas/admin/tickets", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListTickets},
+		{Resource: "saas_admin", Action: "ticket_get", Method: http.MethodGet, Path: "/api/saas/admin/tickets/{id}", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminGetTicket},
+		{Resource: "saas_admin", Action: "ticket_reply", Method: http.MethodPost, Path: "/api/saas/admin/tickets/{id}/actions/reply", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminReplyTicket},
+		{Resource: "saas_admin", Action: "ticket_close", Method: http.MethodPost, Path: "/api/saas/admin/tickets/{id}/actions/close", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCloseTicket},
 		{Resource: "system", Action: "overview", Method: http.MethodGet, Path: "/api/system/overview", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() || scope.CanViewUsage() }), Handler: app.NodeOverview},
 		{Resource: "system", Action: "dashboard", Method: http.MethodGet, Path: "/api/system/dashboard", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.IsFullAccess() }), Handler: app.NodeDashboard},
 		{Resource: "system", Action: "registration", Method: http.MethodGet, Path: "/api/system/registration", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() }), Handler: app.NodeRegistration},

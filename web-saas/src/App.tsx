@@ -15,6 +15,8 @@ import HostsPage from '@/pages/Hosts'
 import RedeemPage from '@/pages/Redeem'
 import AccountPage from '@/pages/Account'
 import TutorialPage from '@/pages/Tutorial'
+import TicketsPage from '@/pages/Tickets'
+import AdminTickets from '@/pages/admin/Tickets'
 import AdminProducts from '@/pages/admin/Products'
 import AdminOrders from '@/pages/admin/Orders'
 import AdminCodes from '@/pages/admin/Codes'
@@ -63,6 +65,7 @@ export default function AppRoutes() {
         <Route path="wallet" element={<WalletPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="redeem" element={<RedeemPage />} />
+        <Route path="tickets" element={<TicketsPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="tutorial" element={<TutorialPage />} />
         <Route path="admin/products" element={<AdminProducts />} />
@@ -71,6 +74,7 @@ export default function AppRoutes() {
         <Route path="admin/channels" element={<AdminChannels />} />
         <Route path="admin/servers" element={<AdminServers />} />
         <Route path="admin/users" element={<AdminUsers />} />
+        <Route path="admin/tickets" element={<AdminTickets />} />
         <Route path="admin/settings" element={<AdminSettings />} />
         <Route path="admin/audit" element={<AdminAudit />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -13,6 +13,7 @@ import {
   UserOutlined,
   GlobalOutlined,
   WalletOutlined,
+  CustomerServiceOutlined,
 } from '@ant-design/icons'
 import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -29,6 +30,7 @@ function buildMenu(isAdmin: boolean) {
     { path: '/wallet', name: '我的钱包', icon: <WalletOutlined /> },
     { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
     { path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> },
+    { path: '/tickets', name: '在线客服', icon: <CustomerServiceOutlined /> },
     { path: '/tutorial', name: '使用教程', icon: <ReadOutlined /> },
     { path: '/account', name: '账户设置', icon: <UserOutlined /> },
   ]
@@ -46,6 +48,7 @@ function buildMenu(isAdmin: boolean) {
         { path: '/admin/channels', name: '渠道管理' },
         { path: '/admin/servers', name: '服务器管理' },
         { path: '/admin/users', name: '用户管理' },
+        { path: '/admin/tickets', name: '工单管理' },
         { path: '/admin/settings', name: '系统设置' },
         { path: '/admin/audit', name: '审计日志' },
       ],

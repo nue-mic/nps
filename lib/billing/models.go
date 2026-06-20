@@ -247,6 +247,40 @@ type CheckinRecord struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+// UsageSnapshot 每日用量快照（用于仪表盘流量趋势图）。参考 sub2api 的用量看板。
+type UsageSnapshot struct {
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	UserID         int       `gorm:"index;not null;uniqueIndex:idx_usage_user_day" json:"user_id"`
+	Day            string    `gorm:"size:10;not null;uniqueIndex:idx_usage_user_day" json:"day"`
+	TotalFlowBytes int64     `json:"total_flow_bytes"`
+	InstanceCount  int       `json:"instance_count"`
+	OnlineCount    int       `json:"online_count"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+// Ticket 工单（客服）。
+type Ticket struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      int       `gorm:"index;not null" json:"user_id"`
+	Username    string    `gorm:"size:128" json:"username"`
+	Subject     string    `gorm:"size:255;not null" json:"subject"`
+	Category    string    `gorm:"size:32" json:"category"` // billing|technical|other
+	Status      string    `gorm:"size:16;default:open;index" json:"status"` // open|replied|closed
+	LastReplyAt time.Time `json:"last_reply_at"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// TicketMessage 工单消息（一问一答）。
+type TicketMessage struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	TicketID  uint      `gorm:"index;not null" json:"ticket_id"`
+	FromAdmin bool      `json:"from_admin"`
+	Author    string    `gorm:"size:128" json:"author"`
+	Content   string    `gorm:"type:text;not null" json:"content"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // AllModels 返回需要 AutoMigrate 的全部模型。
 func AllModels() []interface{} {
 	return []interface{}{
@@ -265,5 +299,8 @@ func AllModels() []interface{} {
 		&Wallet{},
 		&WalletTransaction{},
 		&CheckinRecord{},
+		&UsageSnapshot{},
+		&Ticket{},
+		&TicketMessage{},
 	}
 }
