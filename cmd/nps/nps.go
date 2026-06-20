@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/djylb/nps/bridge"
+	"github.com/djylb/nps/lib/billing"
 	"github.com/djylb/nps/lib/common"
 	"github.com/djylb/nps/lib/crypt"
 	"github.com/djylb/nps/lib/daemon"
@@ -360,6 +361,7 @@ func warnLegacyManagedNodeMode(cfg *servercfg.Snapshot, runMode string) {
 
 func initializeServerRuntime(cfg *servercfg.Snapshot) {
 	initializeServerStore()
+	initializeSaasStore(cfg)
 	applyServerRuntimeConfig()
 	logServerStartup()
 	connection.InitConnectionService()
@@ -368,6 +370,24 @@ func initializeServerRuntime(cfg *servercfg.Snapshot) {
 
 func initializeServerStore() {
 	file.GlobalStore = file.NewLocalStore()
+}
+
+// initializeSaasStore 初始化 SaaS 交易型持久层（GORM）。失败仅告警，不影响穿透主功能。
+func initializeSaasStore(cfg *servercfg.Snapshot) {
+	saasCfg := billing.Config{
+		Enable:   cfg.Saas.Enable,
+		Driver:   cfg.Saas.Driver,
+		DSN:      cfg.Saas.DSN,
+		Currency: cfg.Saas.Currency,
+	}
+	enabled, err := billing.Init(saasCfg)
+	if err != nil {
+		logs.Error("init saas store failed: %v", err)
+		return
+	}
+	if enabled {
+		logs.Info("saas store ready (driver=%s)", saasCfg.Driver)
+	}
 }
 
 func applyServerRuntimeConfig() {

@@ -78,6 +78,7 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 		app = &App{}
 	}
 	return []ActionSpec{
+		{Resource: "saas", Action: "overview", Method: http.MethodGet, Path: "/api/saas/me/overview", Protected: true, Handler: app.SaasMeOverview},
 		{Resource: "system", Action: "overview", Method: http.MethodGet, Path: "/api/system/overview", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() || scope.CanViewUsage() }), Handler: app.NodeOverview},
 		{Resource: "system", Action: "dashboard", Method: http.MethodGet, Path: "/api/system/dashboard", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.IsFullAccess() }), Handler: app.NodeDashboard},
 		{Resource: "system", Action: "registration", Method: http.MethodGet, Path: "/api/system/registration", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() }), Handler: app.NodeRegistration},

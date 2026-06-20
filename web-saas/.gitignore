@@ -1,0 +1,15 @@
+node_modules
+dist
+.DS_Store
+*.local
+test-results
+playwright-report
+.playwright
+e2e/*.png
+e2e/shot.mjs
+
+# 抵消仓库根 .gitignore 的 *.json 忽略，确保前端工程配置纳入版本管理
+!package.json
+!tsconfig.json
+!tsconfig.node.json
+*.tsbuildinfo

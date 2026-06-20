@@ -1,0 +1,35 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #0e1116;
+}
+
+.nps-login-bg {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(45, 212, 191, 0.16), transparent 55%),
+    linear-gradient(180deg, #141a21 0%, #0e1116 100%);
+  padding: 24px;
+}
+
+.nps-login-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.nps-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 4px;
+}

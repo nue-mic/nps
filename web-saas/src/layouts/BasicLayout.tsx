@@ -1,0 +1,85 @@
+import { ProLayout } from '@ant-design/pro-components'
+import {
+  DashboardOutlined,
+  DesktopOutlined,
+  CloudServerOutlined,
+  LogoutOutlined,
+} from '@ant-design/icons'
+import { Dropdown, Avatar } from 'antd'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useApp } from '@/store/app'
+import { logout } from '@/services/auth'
+
+const menuData = [
+  { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
+  { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
+]
+
+export default function BasicLayout() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { discovery } = useApp()
+  const username = discovery?.session?.username || discovery?.actor?.username || '用户'
+  const isAdmin = discovery?.session?.is_admin
+
+  return (
+    <ProLayout
+      title="NPS 综合管理系统"
+      logo={<CloudServerOutlined style={{ color: '#2dd4bf', fontSize: 22 }} />}
+      layout="mix"
+      navTheme="realDark"
+      fixedHeader
+      fixSiderbar
+      token={{
+        sider: {
+          colorMenuBackground: '#161f29',
+          colorTextMenu: '#93a4b7',
+          colorTextMenuSelected: '#2dd4bf',
+          colorBgMenuItemSelected: 'rgba(45,212,191,.12)',
+        },
+      }}
+      location={{ pathname: location.pathname }}
+      route={{ path: '/', routes: menuData }}
+      menuItemRender={(item, dom) => (
+        <a
+          onClick={() => {
+            if (item.path) navigate(item.path)
+          }}
+        >
+          {dom}
+        </a>
+      )}
+      avatarProps={{
+        render: () => (
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'logout',
+                  icon: <LogoutOutlined />,
+                  label: '退出登录',
+                  onClick: async () => {
+                    await logout()
+                    navigate('/login')
+                  },
+                },
+              ],
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Avatar size="small" style={{ backgroundColor: '#14b8a6' }}>
+                {username.slice(0, 1).toUpperCase()}
+              </Avatar>
+              <span>
+                {username}
+                {isAdmin ? '（管理员）' : ''}
+              </span>
+            </span>
+          </Dropdown>
+        ),
+      }}
+    >
+      <Outlet />
+    </ProLayout>
+  )
+}
