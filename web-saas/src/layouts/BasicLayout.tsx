@@ -6,6 +6,7 @@ import {
   LogoutOutlined,
   ShopOutlined,
   ProfileOutlined,
+  ApiOutlined,
 } from '@ant-design/icons'
 import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -15,6 +16,7 @@ import { logout } from '@/services/auth'
 const menuData = [
   { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
   { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
+  { path: '/tunnels', name: '隧道配置', icon: <ApiOutlined /> },
   { path: '/store', name: '购买套餐', icon: <ShopOutlined /> },
   { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
 ]

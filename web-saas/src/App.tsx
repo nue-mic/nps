@@ -9,6 +9,7 @@ import DashboardPage from '@/pages/Dashboard'
 import InstancesPage from '@/pages/Instances'
 import StorePage from '@/pages/Store'
 import OrdersPage from '@/pages/Orders'
+import TunnelsPage from '@/pages/Tunnels'
 import type { ReactElement } from 'react'
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -43,6 +44,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="instances" element={<InstancesPage />} />
+        <Route path="tunnels" element={<TunnelsPage />} />
         <Route path="store" element={<StorePage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
