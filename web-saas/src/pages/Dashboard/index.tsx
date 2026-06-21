@@ -41,6 +41,8 @@ export default function DashboardPage() {
           setReward(ci.reward_cents)
         }
         if (ut) setTrend(ut.trend || [])
+      } catch (e) {
+        message.error((e as Error).message)
       } finally {
         setLoading(false)
       }

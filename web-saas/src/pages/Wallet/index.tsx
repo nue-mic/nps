@@ -32,6 +32,8 @@ export default function WalletPage() {
       const w = await fetchWallet()
       setBalance(w.balance_cents)
       setTxs(w.transactions || [])
+    } catch (e) {
+      message.error((e as Error).message)
     } finally {
       setLoading(false)
     }
