@@ -90,9 +90,6 @@ func (a *App) SaasCreateOrder(c Context) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can place orders", nil)
 		return
 	}
-	if !a.requireFeature(c, FeaturePurchase) {
-		return
-	}
 	var body createOrderRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return
@@ -106,6 +103,17 @@ func (a *App) SaasCreateOrder(c Context) {
 		respondManagementErrorMessage(c, http.StatusNotFound, "product_not_found", "product not found", nil)
 		return
 	}
+	amount := product.PriceCents * int64(body.Qty)
+	// 0 元试用与付费购买分别受独立开关控制。
+	if amount == 0 {
+		if !a.requireFeature(c, FeatureFreeTrial) {
+			return
+		}
+	} else {
+		if !a.requireFeature(c, FeaturePurchase) {
+			return
+		}
+	}
 	now := common.TimeNow()
 	order := billing.Order{
 		OrderNo:     billing.NewOrderNo(now),
@@ -114,7 +122,7 @@ func (a *App) SaasCreateOrder(c Context) {
 		ProductID:   product.ID,
 		ProductName: product.Name,
 		Qty:         body.Qty,
-		AmountCents: product.PriceCents * int64(body.Qty),
+		AmountCents: amount,
 		Currency:    billing.LoadConfig().Currency,
 		Status:      "pending",
 		PayChannel:  strings.TrimSpace(body.PayChannel),
@@ -124,6 +132,18 @@ func (a *App) SaasCreateOrder(c Context) {
 	}
 	if err := db.Create(&order).Error; err != nil {
 		respondManagementError(c, http.StatusInternalServerError, err)
+		return
+	}
+	// 0 元订单直接结算开通，无需后续支付流程（与支付/模拟支付彻底解耦）。
+	if amount == 0 {
+		if err := billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, "free", "free-"+order.OrderNo, now); err != nil {
+			respondManagementError(c, http.StatusInternalServerError, err)
+			return
+		}
+		var paid billing.Order
+		saasDB().Where("order_no = ?", order.OrderNo).First(&paid)
+		a.writeAudit(c, "order.free_trial", "order", order.OrderNo, nil)
+		respondManagementData(c, http.StatusOK, paid, saasMeta(c))
 		return
 	}
 	respondManagementData(c, http.StatusOK, order, saasMeta(c))

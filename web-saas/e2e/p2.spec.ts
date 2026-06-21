@@ -42,10 +42,9 @@ test('商城购买套餐 → 模拟支付 → 实例被开通(到期延长)', as
 test('免费试用套餐可一键开通', async ({ page }) => {
   await registerAndLogin(page, uniqueUser(), 'E2ePass_12345')
   await page.goto('/store')
-  // 试用套餐 (id=1) 价格 0，按钮文案为「免费开通」
+  // 试用套餐 (id=1) 价格 0，按钮文案为「免费开通」；0 元订单直接开通，无支付弹窗
   await expect(page.getByTestId('buy-1')).toHaveText(/免费开通/)
   await page.getByTestId('buy-1').click()
-  await page.getByRole('button', { name: '在线支付' }).click()
   await page.waitForURL('**/instances', { timeout: 20_000 })
   await expect(page.locator('.ant-table-tbody .ant-table-row')).toHaveCount(1)
 })

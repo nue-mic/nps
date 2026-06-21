@@ -62,6 +62,7 @@ export default function StorePage() {
   // onlineChannels 已配置就绪的在线支付通道（排除 manual 兜底）。
   const onlineChannels = (pub.pay_channels || []).filter((c) => c !== 'manual')
   const canPurchase = featureOn(pub, FEATURE.purchase)
+  const canFreeTrial = featureOn(pub, FEATURE.freeTrial)
   const canOnline = featureOn(pub, FEATURE.onlinePay)
   const canBalance = featureOn(pub, FEATURE.balancePay)
   const canSimulate = featureOn(pub, FEATURE.simulatePay)
@@ -82,6 +83,18 @@ export default function StorePage() {
   }, [])
 
   const handleBuy = (p: Product) => {
+    // 0 元试用：直接开通，不进支付流程（后端 0 元订单即时结算）。
+    if (p.price_cents === 0) {
+      setBuying(p.id)
+      createOrder(p.id)
+        .then(() => {
+          message.success('开通成功！')
+          navigate('/instances')
+        })
+        .catch((e) => message.error((e as Error).message))
+        .finally(() => setBuying(0))
+      return
+    }
     // 渠道在支付时随订单一并提交（后端按订单持久化的渠道解析配置）。
     let chosen = onlineChannels[0] || ''
     const onBalance = async () => {
@@ -169,7 +182,7 @@ export default function StorePage() {
 
   return (
     <PageContainer title="购买套餐" subTitle="选择适合您的套餐方案，开启高速内网穿透服务">
-      {!canPurchase && (
+      {!canPurchase && !canFreeTrial && (
         <Alert
           type="warning"
           showIcon
@@ -234,7 +247,7 @@ export default function StorePage() {
                         type="primary"
                         block
                         loading={buying === p.id}
-                        disabled={!canPurchase}
+                        disabled={p.price_cents === 0 ? !canFreeTrial : !canPurchase}
                         onClick={() => handleBuy(p)}
                         data-testid={`buy-${p.id}`}
                       >

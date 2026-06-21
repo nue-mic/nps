@@ -13,7 +13,9 @@ async function adminToken(request: APIRequestContext): Promise<string> {
 
 // 受开关控制的自助端点（requireFeature 均在业务逻辑之前，故无需有效 body/资源即可触发 403）。
 const CASES: { key: string; path: string; body: Record<string, unknown> }[] = [
-  { key: 'feature_purchase', path: '/api/saas/orders', body: { product_id: 1, qty: 1 } },
+  // feature_purchase 用付费套餐(id=5)，feature_free_trial 用 0 元试用套餐(id=1)，二者分流互不影响。
+  { key: 'feature_purchase', path: '/api/saas/orders', body: { product_id: 5, qty: 1 } },
+  { key: 'feature_free_trial', path: '/api/saas/orders', body: { product_id: 1, qty: 1 } },
   { key: 'feature_wallet_recharge', path: '/api/saas/wallet/recharge', body: { amount_cents: 100 } },
   { key: 'feature_online_pay', path: '/api/saas/orders/1/actions/pay', body: {} },
   { key: 'feature_balance_pay', path: '/api/saas/orders/1/actions/pay-balance', body: {} },
@@ -70,8 +72,10 @@ test('功能开关前端 gating：关闭后菜单/入口隐藏，开启后恢复
   const setFeatures = (data: Record<string, string>) =>
     request.post('/api/saas/admin/settings', { headers: AH, data })
 
-  // 关闭：购买 / 激活码兑换 / 签到
-  expect((await setFeatures({ feature_purchase: '0', feature_redeem: '0', feature_checkin: '0' })).ok()).toBeTruthy()
+  // 关闭：购买 / 0元试用 / 激活码兑换 / 签到（购买与试用同关，商城才显示「未开放」提示）
+  expect(
+    (await setFeatures({ feature_purchase: '0', feature_free_trial: '0', feature_redeem: '0', feature_checkin: '0' })).ok(),
+  ).toBeTruthy()
 
   await page.goto('/login')
   await page.getByPlaceholder('用户名').fill('admin')
@@ -89,7 +93,9 @@ test('功能开关前端 gating：关闭后菜单/入口隐藏，开启后恢复
   await expect(page.getByText('自助购买功能未开放')).toBeVisible({ timeout: 15_000 })
 
   // 开启后恢复：签到卡片与购买菜单回归
-  expect((await setFeatures({ feature_purchase: '1', feature_redeem: '1', feature_checkin: '1' })).ok()).toBeTruthy()
+  expect(
+    (await setFeatures({ feature_purchase: '1', feature_free_trial: '1', feature_redeem: '1', feature_checkin: '1' })).ok(),
+  ).toBeTruthy()
   await page.goto('/dashboard')
   await page.reload()
   await expect(page.getByRole('menuitem', { name: '购买套餐' })).toBeVisible({ timeout: 15_000 })

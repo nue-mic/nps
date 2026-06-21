@@ -73,6 +73,7 @@ export default function AdminSettings() {
           <Divider orientation="left" plain>
             增值 / 自助（默认开启）
           </Divider>
+          <ProFormSwitch name={FEATURE.freeTrial} label="0 元免费试用（关闭则无试用套餐自助开通）" />
           <ProFormSwitch name={FEATURE.checkin} label="每日签到" />
           <ProFormSwitch name={FEATURE.redeem} label="激活码兑换" />
           <ProFormSwitch name={FEATURE.ticket} label="工单 / 在线客服" />

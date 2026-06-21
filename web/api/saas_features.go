@@ -26,6 +26,7 @@ const (
 	FeatureTicket         = "feature_ticket"          // 工单 / 在线客服
 	FeatureSelfCert       = "feature_self_cert"       // 自助生成自签证书
 	FeatureSelfPassword   = "feature_self_password"   // 自助修改密码
+	FeatureFreeTrial      = "feature_free_trial"      // 0 元免费试用套餐自助开通（关闭则无 0 元试用逻辑）
 	FeatureSelfRegister   = "feature_self_register"   // 自助注册（默认随 conf allow_user_register）
 )
 
@@ -42,6 +43,7 @@ var saasFeatureDefaults = map[string]bool{
 	FeatureTicket:         true,
 	FeatureSelfCert:       true,
 	FeatureSelfPassword:   true,
+	FeatureFreeTrial:      true,
 }
 
 // saasFeatureKeys 返回全部开关键（含 self_register），用于设置白名单与 public settings 下发。
@@ -49,7 +51,7 @@ func saasFeatureKeys() []string {
 	return []string{
 		FeaturePurchase, FeatureWalletRecharge, FeatureOnlinePay, FeatureBalancePay, FeatureSimulatePay,
 		FeatureCheckin, FeatureRedeem, FeatureTicket, FeatureSelfCert, FeatureSelfPassword,
-		FeatureSelfRegister,
+		FeatureFreeTrial, FeatureSelfRegister,
 	}
 }
 

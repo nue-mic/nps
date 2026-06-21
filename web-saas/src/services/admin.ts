@@ -173,6 +173,7 @@ export const FEATURE = {
   ticket: 'feature_ticket',
   selfCert: 'feature_self_cert',
   selfPassword: 'feature_self_password',
+  freeTrial: 'feature_free_trial',
   selfRegister: 'feature_self_register',
 } as const
 
@@ -188,6 +189,7 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   feature_ticket: true,
   feature_self_cert: true,
   feature_self_password: true,
+  feature_free_trial: true,
   feature_self_register: true,
 }
 
