@@ -26,6 +26,9 @@ func (a *App) SaasCreateTicket(c Context) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "请登录后提交工单", nil)
 		return
 	}
+	if !a.requireFeature(c, FeatureTicket) {
+		return
+	}
 	var body createTicketRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return
@@ -112,6 +115,9 @@ type replyRequest struct {
 func (a *App) replyTicket(c Context, fromAdmin bool, requireOwner bool) {
 	setManagementNoStoreHeaders(c)
 	if !saasReady(c) {
+		return
+	}
+	if !fromAdmin && !a.requireFeature(c, FeatureTicket) {
 		return
 	}
 	t, ok := a.loadTicket(c, requireOwner)

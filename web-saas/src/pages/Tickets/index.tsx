@@ -9,7 +9,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
-import { Button, Tag, App as AntApp, Modal, Input, Space, Typography, Empty } from 'antd'
+import { Button, Tag, App as AntApp, Modal, Input, Space, Typography, Empty, Alert } from 'antd'
 import { PlusOutlined, CustomerServiceOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
@@ -21,6 +21,7 @@ import {
   type Ticket,
   type TicketMessage,
 } from '@/services/ticket'
+import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 
 const statusTag: Record<string, { c: string; t: string }> = {
   open: { c: 'gold', t: '待处理' },
@@ -36,6 +37,8 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
   const [msgs, setMsgs] = useState<TicketMessage[]>([])
   const [reply, setReply] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pub, setPub] = useState<PublicSettings>({})
+  const canTicket = featureOn(pub, FEATURE.ticket)
 
   const openDetail = async (t: Ticket) => {
     setCur(t)
@@ -46,6 +49,10 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
   useEffect(() => {
     if (!cur) setMsgs([])
   }, [cur])
+
+  useEffect(() => {
+    fetchPublicSettings().then(setPub).catch(() => {})
+  }, [])
 
   const sendReply = async () => {
     if (!cur || !reply.trim()) return
@@ -106,6 +113,15 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
       title={admin ? '工单管理' : '在线客服'}
       subTitle={admin ? '处理用户工单' : '遇到问题？提交工单，我们会尽快回复'}
     >
+      {!canTicket && (
+        <Alert
+          type="info"
+          showIcon
+          message="工单功能已关闭"
+          description="当前仅可查看历史工单与消息，暂不支持提交或回复工单。"
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <ProTable<Ticket>
         actionRef={actionRef}
         rowKey="id"
@@ -117,7 +133,7 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
           return { data: list, success: true, total: list.length }
         }}
         toolBarRender={
-          admin
+          admin || !canTicket
             ? undefined
             : () => [
                 <ModalForm
@@ -209,7 +225,7 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
             ))
           )}
         </div>
-        {cur?.status !== 'closed' && (
+        {canTicket && cur?.status !== 'closed' && (
           <Space.Compact style={{ width: '100%' }}>
             <Input.TextArea
               rows={2}

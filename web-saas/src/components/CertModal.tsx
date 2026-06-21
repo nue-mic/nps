@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal, Tabs, Input, Button, App as AntApp, Form, InputNumber, Alert, Space } from 'antd'
 import { updateHostCert, generateSelfSignedCert, type Host } from '@/services/host'
+import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 
 export default function CertModal({
   host,
@@ -16,6 +17,13 @@ export default function CertModal({
   const [key, setKey] = useState('')
   const [genForm] = Form.useForm()
   const [busy, setBusy] = useState(false)
+  const [pub, setPub] = useState<PublicSettings>({})
+
+  useEffect(() => {
+    fetchPublicSettings().then(setPub).catch(() => {})
+  }, [])
+
+  const canSelfCert = featureOn(pub, FEATURE.selfCert)
 
   if (!host) return null
 
@@ -115,33 +123,37 @@ export default function CertModal({
               </Space>
             ),
           },
-          {
-            key: 'self',
-            label: '生成自签证书',
-            children: (
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <Alert
-                  type="warning"
-                  showIcon
-                  message="自签证书用于内网/测试环境，浏览器会提示不受信任。申请信息可自行填写，留空则按域名自动生成。"
-                />
-                <Form form={genForm} layout="vertical" initialValues={{ days: 825 }}>
-                  <Form.Item name="common_name" label="通用名 (CN)">
-                    <Input placeholder={`留空则使用 ${host.host}`} />
-                  </Form.Item>
-                  <Form.Item name="org" label="组织 (O)">
-                    <Input placeholder="留空则自动生成" />
-                  </Form.Item>
-                  <Form.Item name="days" label="有效期 (天)">
-                    <InputNumber min={1} max={3650} style={{ width: 200 }} />
-                  </Form.Item>
-                </Form>
-                <Button type="primary" loading={busy} onClick={genAndApply} data-testid="cert-self">
-                  生成并应用
-                </Button>
-              </Space>
-            ),
-          },
+          ...(canSelfCert
+            ? [
+                {
+                  key: 'self',
+                  label: '生成自签证书',
+                  children: (
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <Alert
+                        type="warning"
+                        showIcon
+                        message="自签证书用于内网/测试环境，浏览器会提示不受信任。申请信息可自行填写，留空则按域名自动生成。"
+                      />
+                      <Form form={genForm} layout="vertical" initialValues={{ days: 825 }}>
+                        <Form.Item name="common_name" label="通用名 (CN)">
+                          <Input placeholder={`留空则使用 ${host.host}`} />
+                        </Form.Item>
+                        <Form.Item name="org" label="组织 (O)">
+                          <Input placeholder="留空则自动生成" />
+                        </Form.Item>
+                        <Form.Item name="days" label="有效期 (天)">
+                          <InputNumber min={1} max={3650} style={{ width: 200 }} />
+                        </Form.Item>
+                      </Form>
+                      <Button type="primary" loading={busy} onClick={genAndApply} data-testid="cert-self">
+                        生成并应用
+                      </Button>
+                    </Space>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </Modal>

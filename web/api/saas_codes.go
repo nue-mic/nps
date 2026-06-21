@@ -26,6 +26,9 @@ func (a *App) SaasRedeemCode(c Context) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can redeem codes", nil)
 		return
 	}
+	if !a.requireFeature(c, FeatureRedeem) {
+		return
+	}
 	var body redeemRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return

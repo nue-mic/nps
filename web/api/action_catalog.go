@@ -436,7 +436,9 @@ func actionSpecEnabled(cfg *servercfg.Snapshot, spec ActionSpec) bool {
 func requiredFeatureEnabled(cfg *servercfg.Snapshot, feature RequiredFeature) bool {
 	switch feature {
 	case RequiredFeatureAllowUserRegister:
-		return cfg != nil && cfg.Feature.AllowUserRegister
+		// 与 RegisterAuthUser/discovery 对齐：conf allow_user_register 为总闸，
+		// 后台 feature_self_register 可二次关闭。保证 discovery 宣告与端点行为一致。
+		return selfRegisterEnabled(cfg)
 	default:
 		return true
 	}

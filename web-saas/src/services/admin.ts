@@ -155,7 +155,45 @@ export interface PublicSettings {
   announcement?: string
   epay_ready?: boolean
   pay_channels?: string[]
+  features?: Record<string, boolean>
 }
 export async function fetchPublicSettings(): Promise<PublicSettings> {
   return (await apiGet<PublicSettings>('/api/saas/public/settings')).data || {}
+}
+
+// FEATURE 功能开关键（与后端 web/api/saas_features.go 对应）。
+export const FEATURE = {
+  purchase: 'feature_purchase',
+  walletRecharge: 'feature_wallet_recharge',
+  onlinePay: 'feature_online_pay',
+  balancePay: 'feature_balance_pay',
+  simulatePay: 'feature_simulate_pay',
+  checkin: 'feature_checkin',
+  redeem: 'feature_redeem',
+  ticket: 'feature_ticket',
+  selfCert: 'feature_self_cert',
+  selfPassword: 'feature_self_password',
+  selfRegister: 'feature_self_register',
+} as const
+
+// 各开关默认值（与后端 saasFeatureDefaults 对应）：支付购买类默认关，其余默认开。
+export const FEATURE_DEFAULTS: Record<string, boolean> = {
+  feature_purchase: false,
+  feature_wallet_recharge: false,
+  feature_online_pay: false,
+  feature_balance_pay: false,
+  feature_simulate_pay: false,
+  feature_checkin: true,
+  feature_redeem: true,
+  feature_ticket: true,
+  feature_self_cert: true,
+  feature_self_password: true,
+  feature_self_register: true,
+}
+
+// featureOn 判断某自助功能是否开启：优先用后端下发的有效值，缺失时回退默认值。
+export function featureOn(s: PublicSettings | undefined, key: string): boolean {
+  const v = s?.features?.[key]
+  if (typeof v === 'boolean') return v
+  return FEATURE_DEFAULTS[key] ?? true
 }

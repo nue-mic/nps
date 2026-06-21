@@ -90,6 +90,9 @@ func (a *App) SaasCreateOrder(c Context) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can place orders", nil)
 		return
 	}
+	if !a.requireFeature(c, FeaturePurchase) {
+		return
+	}
 	var body createOrderRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return
@@ -176,6 +179,9 @@ func (a *App) SaasPayOrder(c Context) {
 	if !saasReady(c) {
 		return
 	}
+	if !a.requireFeature(c, FeatureOnlinePay) {
+		return
+	}
 	order, ok := a.loadOwnedOrder(c, c.String("id"))
 	if !ok {
 		return
@@ -218,6 +224,9 @@ func (a *App) SaasPayOrder(c Context) {
 func (a *App) SaasSimulatePay(c Context) {
 	setManagementNoStoreHeaders(c)
 	if !saasReady(c) {
+		return
+	}
+	if !a.requireFeature(c, FeatureSimulatePay) {
 		return
 	}
 	order, ok := a.loadOwnedOrder(c, c.String("id"))

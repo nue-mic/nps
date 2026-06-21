@@ -30,6 +30,9 @@ type genCertResult struct {
 // 申请信息（CN/组织/有效期）可由用户填写，留空则按域名/默认自动生成——满足「灵活填写或随机生成」。
 func (a *App) SaasGenerateSelfSignedCert(c Context) {
 	setManagementNoStoreHeaders(c)
+	if !a.requireFeature(c, FeatureSelfCert) {
+		return
+	}
 	var body genCertRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return

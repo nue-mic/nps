@@ -1,12 +1,27 @@
 import { PageContainer, ProForm, ProFormText } from '@ant-design/pro-components'
-import { Card, App as AntApp } from 'antd'
-import { changePassword } from '@/services/admin'
+import { Card, App as AntApp, Alert } from 'antd'
+import { useEffect, useState } from 'react'
+import {
+  changePassword,
+  fetchPublicSettings,
+  FEATURE,
+  featureOn,
+  type PublicSettings,
+} from '@/services/admin'
 
 export default function AccountPage() {
   const { message } = AntApp.useApp()
+  const [pub, setPub] = useState<PublicSettings>({})
+  useEffect(() => {
+    fetchPublicSettings().then(setPub).catch(() => {})
+  }, [])
+  const canChangePwd = featureOn(pub, FEATURE.selfPassword)
   return (
     <PageContainer title="账户设置" subTitle="修改登录密码">
       <Card title="修改密码" style={{ maxWidth: 520 }}>
+        {!canChangePwd ? (
+          <Alert type="info" showIcon message="自助修改密码已关闭，请联系管理员" />
+        ) : (
         <ProForm
           onFinish={async (v: { old_password: string; new_password: string; confirm: string }) => {
             if (v.new_password !== v.confirm) {
@@ -31,6 +46,7 @@ export default function AccountPage() {
           />
           <ProFormText.Password name="confirm" label="确认新密码" rules={[{ required: true }]} />
         </ProForm>
+        )}
       </Card>
     </PageContainer>
   )

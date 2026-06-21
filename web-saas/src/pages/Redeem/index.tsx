@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { PageContainer } from '@ant-design/pro-components'
-import { Card, Input, Button, App as AntApp, Result, Typography } from 'antd'
+import { Card, Input, Button, App as AntApp, Result, Typography, Alert } from 'antd'
 import { GiftOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { redeemCode } from '@/services/admin'
+import { redeemCode, fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 
 export default function RedeemPage() {
   const { message } = AntApp.useApp()
@@ -11,6 +11,13 @@ export default function RedeemPage() {
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState<string>('')
+  const [pub, setPub] = useState<PublicSettings>({})
+
+  useEffect(() => {
+    fetchPublicSettings().then(setPub).catch(() => {})
+  }, [])
+
+  const canRedeem = featureOn(pub, FEATURE.redeem)
 
   const onRedeem = async () => {
     if (!code.trim()) {
@@ -47,6 +54,14 @@ export default function RedeemPage() {
           />
         ) : (
           <>
+            {!canRedeem && (
+              <Alert
+                type="warning"
+                showIcon
+                message="激活码兑换已关闭"
+                style={{ marginBottom: 16 }}
+              />
+            )}
             <Typography.Paragraph type="secondary">
               <GiftOutlined /> 在购买卡密后，于此输入激活码即可自助开通/续费。
             </Typography.Paragraph>
@@ -56,10 +71,11 @@ export default function RedeemPage() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onPressEnter={onRedeem}
+              disabled={!canRedeem}
               data-testid="redeem-input"
               style={{ marginBottom: 16 }}
             />
-            <Button type="primary" size="large" block loading={loading} onClick={onRedeem} data-testid="redeem-submit">
+            <Button type="primary" size="large" block loading={loading} disabled={!canRedeem} onClick={onRedeem} data-testid="redeem-submit">
               立即激活
             </Button>
           </>

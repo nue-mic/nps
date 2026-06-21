@@ -1,23 +1,91 @@
 import { useEffect, useState } from 'react'
-import { PageContainer, ProForm, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
-import { Card, App as AntApp, Alert, Tag } from 'antd'
-import { adminGetSettings, adminUpdateSettings } from '@/services/admin'
+import { PageContainer, ProForm, ProFormText, ProFormTextArea, ProFormSwitch } from '@ant-design/pro-components'
+import { Card, App as AntApp, Alert, Tag, Divider } from 'antd'
+import {
+  adminGetSettings,
+  adminUpdateSettings,
+  fetchPublicSettings,
+  FEATURE,
+  featureOn,
+  type PublicSettings,
+} from '@/services/admin'
+
+// 全部功能开关键 + 初始/提交值映射工具。
+const FEATURE_ALL = Object.values(FEATURE) as string[]
+function featureInit(pub: PublicSettings): Record<string, boolean> {
+  const out: Record<string, boolean> = {}
+  FEATURE_ALL.forEach((k) => (out[k] = featureOn(pub, k)))
+  return out
+}
+function featureBoolMap(v: Record<string, unknown>): Record<string, boolean> {
+  const out: Record<string, boolean> = {}
+  FEATURE_ALL.forEach((k) => (out[k] = !!v[k]))
+  return out
+}
 
 export default function AdminSettings() {
   const { message } = AntApp.useApp()
   const [values, setValues] = useState<Record<string, string>>({})
+  const [pub, setPub] = useState<PublicSettings>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    adminGetSettings()
-      .then(setValues)
+    Promise.all([adminGetSettings(), fetchPublicSettings()])
+      .then(([s, p]) => {
+        setValues(s)
+        setPub(p)
+      })
       .finally(() => setLoading(false))
   }, [])
 
   const epayReady = !!(values.epay_gateway && values.epay_pid && values.epay_key)
 
   return (
-    <PageContainer title="系统设置" subTitle="配置支付通道与站点信息">
+    <PageContainer title="系统设置" subTitle="功能开关 · 支付通道 · 站点信息">
+      <Card title="功能开关（用户自助功能）" loading={loading} style={{ marginBottom: 16 }}>
+        <Alert
+          style={{ marginBottom: 16 }}
+          type="info"
+          showIcon
+          message="关闭某项后：用户端隐藏对应入口，后端拒绝该操作。后台「建用户 / 分配套餐 / 调整余额」始终可用，可全程手动运营无需开启自助支付。"
+        />
+        <ProForm
+          initialValues={featureInit(pub)}
+          key={loading ? 'fl' : 'fr'}
+          submitter={{ searchConfig: { submitText: '保存功能开关' }, render: (_, dom) => dom[1] }}
+          onFinish={async (v) => {
+            const patch: Record<string, string> = {}
+            FEATURE_ALL.forEach((k) => (patch[k] = v[k] ? '1' : '0'))
+            await adminUpdateSettings(patch)
+            message.success('功能开关已保存')
+            setPub((p) => ({ ...p, features: { ...(p.features || {}), ...featureBoolMap(v) } }))
+            return true
+          }}
+        >
+          <Divider orientation="left" plain>
+            商城 / 支付（默认关闭，开通商户后再开启）
+          </Divider>
+          <ProFormSwitch name={FEATURE.purchase} label="自助购买套餐" />
+          <ProFormSwitch name={FEATURE.walletRecharge} label="钱包余额充值" />
+          <ProFormSwitch name={FEATURE.onlinePay} label="在线支付（第三方网关）" />
+          <ProFormSwitch name={FEATURE.balancePay} label="余额支付订单" />
+          <ProFormSwitch name={FEATURE.simulatePay} label="模拟支付（无网关测试用）" />
+          <Divider orientation="left" plain>
+            增值 / 自助（默认开启）
+          </Divider>
+          <ProFormSwitch name={FEATURE.checkin} label="每日签到" />
+          <ProFormSwitch name={FEATURE.redeem} label="激活码兑换" />
+          <ProFormSwitch name={FEATURE.ticket} label="工单 / 在线客服" />
+          <ProFormSwitch name={FEATURE.selfCert} label="自助生成自签证书" />
+          <ProFormSwitch name={FEATURE.selfPassword} label="自助修改密码" />
+          <ProFormSwitch
+            name={FEATURE.selfRegister}
+            label="自助注册"
+            tooltip="需配置文件 allow_user_register 总开关已开启；关闭后改由后台手动建用户"
+          />
+        </ProForm>
+      </Card>
+
       <Card title="支付配置（易支付 / 彩虹易支付通用协议）" loading={loading} style={{ marginBottom: 16 }}>
         <Alert
           style={{ marginBottom: 16 }}

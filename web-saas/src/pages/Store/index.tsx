@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PageContainer } from '@ant-design/pro-components'
-import { Card, Row, Col, Button, Tag, Typography, App as AntApp, Modal, Spin, Divider, Space, Radio } from 'antd'
+import { Card, Row, Col, Button, Tag, Typography, App as AntApp, Modal, Spin, Divider, Space, Radio, Alert } from 'antd'
 import { CheckCircleFilled, ThunderboltFilled } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -15,7 +15,7 @@ import {
   type Product,
 } from '@/services/commerce'
 import { payOrderBalance } from '@/services/wallet'
-import { fetchPublicSettings } from '@/services/admin'
+import { fetchPublicSettings, featureOn, FEATURE, type PublicSettings } from '@/services/admin'
 
 // ChannelRadio 在线支付渠道选择器：内部维护选中态，并通过 onChange 回传给下单流程。
 function ChannelRadio({ channels, onChange }: { channels: string[]; onChange: (c: string) => void }) {
@@ -58,8 +58,13 @@ export default function StorePage() {
   const [groups, setGroups] = useState<ProductGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [buying, setBuying] = useState<number>(0)
+  const [pub, setPub] = useState<PublicSettings>({})
   // onlineChannels 已配置就绪的在线支付通道（排除 manual 兜底）。
-  const [onlineChannels, setOnlineChannels] = useState<string[]>([])
+  const onlineChannels = (pub.pay_channels || []).filter((c) => c !== 'manual')
+  const canPurchase = featureOn(pub, FEATURE.purchase)
+  const canOnline = featureOn(pub, FEATURE.onlinePay)
+  const canBalance = featureOn(pub, FEATURE.balancePay)
+  const canSimulate = featureOn(pub, FEATURE.simulatePay)
 
   const load = async () => {
     setLoading(true)
@@ -73,9 +78,7 @@ export default function StorePage() {
   }
   useEffect(() => {
     load()
-    fetchPublicSettings()
-      .then((s) => setOnlineChannels((s.pay_channels || []).filter((c) => c !== 'manual')))
-      .catch(() => {})
+    fetchPublicSettings().then(setPub).catch(() => {})
   }, [])
 
   const handleBuy = (p: Product) => {
@@ -108,6 +111,10 @@ export default function StorePage() {
           window.open(pay.pay_url || pay.qrcode, '_blank')
           return
         }
+        if (!canSimulate) {
+          message.error('请完成在线支付以开通')
+          return
+        }
         await simulatePay(order.order_no)
         message.success('支付成功，套餐已开通！')
         navigate('/instances')
@@ -128,35 +135,49 @@ export default function StorePage() {
           <p>
             金额：<b style={{ color: '#14b8a6' }}>¥{yuan(p.price_cents)}</b>
           </p>
-          {onlineChannels.length > 1 && (
+          {canOnline && onlineChannels.length > 1 && (
             <div style={{ marginBottom: 8 }}>
               <Text type="secondary">支付方式：</Text>
               <ChannelRadio channels={onlineChannels} onChange={(c) => (chosen = c)} />
             </div>
           )}
-          <Button
-            size="small"
-            onClick={async () => {
-              inst.destroy()
-              await onBalance()
-            }}
-            data-testid="pay-balance"
-          >
-            余额支付
-          </Button>
-          <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-            或点击下方「在线支付/模拟支付」按钮。
-          </Text>
+          {canBalance && (
+            <Button
+              size="small"
+              onClick={async () => {
+                inst.destroy()
+                await onBalance()
+              }}
+              data-testid="pay-balance"
+            >
+              余额支付
+            </Button>
+          )}
+          {canOnline && (
+            <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+              或点击下方「在线支付」按钮。
+            </Text>
+          )}
         </div>
       ),
       okText: '在线支付',
+      okButtonProps: canOnline ? undefined : { style: { display: 'none' } },
       cancelText: '稍后支付',
-      onOk: onOnline,
+      onOk: canOnline ? onOnline : undefined,
     })
   }
 
   return (
     <PageContainer title="购买套餐" subTitle="选择适合您的套餐方案，开启高速内网穿透服务">
+      {!canPurchase && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="自助购买功能未开放"
+          description="如需开通套餐，请联系管理员为您分配。"
+        />
+      )}
       {loading ? (
         <div style={{ textAlign: 'center', padding: 60 }}>
           <Spin size="large" />
@@ -213,6 +234,7 @@ export default function StorePage() {
                         type="primary"
                         block
                         loading={buying === p.id}
+                        disabled={!canPurchase}
                         onClick={() => handleBuy(p)}
                         data-testid={`buy-${p.id}`}
                       >

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ProLayout } from '@ant-design/pro-components'
 import {
   DashboardOutlined,
@@ -19,18 +20,20 @@ import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '@/store/app'
 import { logout } from '@/services/auth'
+import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 
-function buildMenu(isAdmin: boolean) {
+function buildMenu(isAdmin: boolean, pub: PublicSettings) {
+  // 商城/激活码/客服随功能开关隐藏；钱包/订单保留（查看类，余额可由后台分配）。
   const base = [
     { path: '/dashboard', name: '仪表盘', icon: <DashboardOutlined /> },
     { path: '/instances', name: '实例管理', icon: <DesktopOutlined /> },
     { path: '/tunnels', name: '隧道配置', icon: <ApiOutlined /> },
     { path: '/hosts', name: '域名转发', icon: <GlobalOutlined /> },
-    { path: '/store', name: '购买套餐', icon: <ShopOutlined /> },
+    ...(featureOn(pub, FEATURE.purchase) ? [{ path: '/store', name: '购买套餐', icon: <ShopOutlined /> }] : []),
     { path: '/wallet', name: '我的钱包', icon: <WalletOutlined /> },
     { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
-    { path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> },
-    { path: '/tickets', name: '在线客服', icon: <CustomerServiceOutlined /> },
+    ...(featureOn(pub, FEATURE.redeem) ? [{ path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> }] : []),
+    ...(featureOn(pub, FEATURE.ticket) ? [{ path: '/tickets', name: '在线客服', icon: <CustomerServiceOutlined /> }] : []),
     { path: '/tutorial', name: '使用教程', icon: <ReadOutlined /> },
     { path: '/account', name: '账户设置', icon: <UserOutlined /> },
   ]
@@ -60,6 +63,10 @@ export default function BasicLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { discovery } = useApp()
+  const [pub, setPub] = useState<PublicSettings>({})
+  useEffect(() => {
+    fetchPublicSettings().then(setPub).catch(() => {})
+  }, [])
   const username = discovery?.session?.username || discovery?.actor?.username || '用户'
   const isAdmin = discovery?.session?.is_admin
 
@@ -80,7 +87,7 @@ export default function BasicLayout() {
         },
       }}
       location={{ pathname: location.pathname }}
-      route={{ path: '/', routes: buildMenu(!!isAdmin) }}
+      route={{ path: '/', routes: buildMenu(!!isAdmin, pub) }}
       menuItemRender={(item, dom) => (
         <a
           onClick={() => {

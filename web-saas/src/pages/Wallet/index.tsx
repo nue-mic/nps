@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { PageContainer, ProCard, StatisticCard, ProTable, type ProColumns } from '@ant-design/pro-components'
-import { Button, App as AntApp, Modal, InputNumber, Space, Tag, Radio } from 'antd'
+import { Button, App as AntApp, Modal, InputNumber, Space, Tag, Radio, Alert } from 'antd'
 import { WalletOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { fetchWallet, recharge, type WalletTx } from '@/services/wallet'
 import { payOrder, simulatePay, yuan, PAY_CHANNEL_LABEL } from '@/services/commerce'
-import { fetchPublicSettings } from '@/services/admin'
+import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 
 const txType: Record<string, { c: string; t: string }> = {
   recharge: { c: 'green', t: '充值' },
@@ -25,6 +25,8 @@ export default function WalletPage() {
   const [busy, setBusy] = useState(false)
   const [onlineChannels, setOnlineChannels] = useState<string[]>([])
   const [channel, setChannel] = useState<string>('')
+  const [pub, setPub] = useState<PublicSettings>({})
+  const canRecharge = featureOn(pub, FEATURE.walletRecharge)
 
   const load = async () => {
     setLoading(true)
@@ -42,6 +44,7 @@ export default function WalletPage() {
     load()
     fetchPublicSettings()
       .then((s) => {
+        setPub(s)
         const chs = (s.pay_channels || []).filter((c) => c !== 'manual')
         setOnlineChannels(chs)
         setChannel(chs[0] || '')
@@ -116,9 +119,13 @@ export default function WalletPage() {
           icon: <WalletOutlined style={{ color: '#14b8a6', fontSize: 36 }} />,
         }}
         chart={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)} data-testid="recharge-open">
-            充值
-          </Button>
+          canRecharge ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)} data-testid="recharge-open">
+              充值
+            </Button>
+          ) : (
+            <Alert type="info" showIcon message="充值功能未开放，余额由管理员分配" />
+          )
         }
         chartPlacement="right"
         style={{ marginBottom: 16 }}

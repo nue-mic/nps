@@ -51,6 +51,9 @@ func (a *App) SaasRecharge(c Context) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can recharge", nil)
 		return
 	}
+	if !a.requireFeature(c, FeatureWalletRecharge) {
+		return
+	}
 	var body rechargeRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return
@@ -90,6 +93,9 @@ func (a *App) SaasPayOrderBalance(c Context) {
 	uid, ok := saasActorUserID(c)
 	if !ok {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "login required", nil)
+		return
+	}
+	if !a.requireFeature(c, FeatureBalancePay) {
 		return
 	}
 	order, ok := a.loadOwnedOrder(c, c.String("id"))
@@ -151,6 +157,9 @@ func (a *App) SaasCheckin(c Context) {
 	uid, ok := saasActorUserID(c)
 	if !ok {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "login required", nil)
+		return
+	}
+	if !a.requireFeature(c, FeatureCheckin) {
 		return
 	}
 	now := common.TimeNow()

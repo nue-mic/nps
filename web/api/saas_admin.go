@@ -14,6 +14,7 @@ import (
 	"github.com/djylb/nps/lib/billing/payment"
 	"github.com/djylb/nps/lib/common"
 	"github.com/djylb/nps/lib/file"
+	"github.com/djylb/nps/lib/servercfg"
 )
 
 // writeAudit 写一条审计日志（db 未就绪则静默跳过）。
@@ -50,8 +51,9 @@ var settingKeys = func() []string {
 		"site_name", "site_icp", "site_customer", "announcement",
 		"checkin_reward_cents",
 	}
-	// 追加官方支付通道（支付宝/微信/Stripe）所需的全部凭证键。
-	return append(keys, payment.ExtraSettingKeys()...)
+	// 追加官方支付通道（支付宝/微信/Stripe）凭证键 + 自助功能开关键。
+	keys = append(keys, payment.ExtraSettingKeys()...)
+	return append(keys, saasFeatureKeys()...)
 }()
 
 func (a *App) SaasAdminGetSettings(c Context) {
@@ -130,7 +132,8 @@ func (a *App) SaasPublicSettings(c Context) {
 		"site_customer": get("site_customer"),
 		"announcement":  get("announcement"),
 		"epay_ready":    epayReady,
-		"pay_channels":  channels, // 已配置就绪、可供下单选择的官方通道（含 manual 兜底）
+		"pay_channels":  channels,                            // 已配置就绪、可供下单选择的官方通道（含 manual 兜底）
+		"features":      saasFeatureStates(servercfg.Current()), // 各自助功能开关有效值，供前端 gating
 	}, saasMeta(c))
 }
 
@@ -146,6 +149,9 @@ func (a *App) SaasChangePassword(c Context) {
 	userID, ok := saasActorUserID(c)
 	if !ok {
 		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "only tenant users can change password", nil)
+		return
+	}
+	if !a.requireFeature(c, FeatureSelfPassword) {
 		return
 	}
 	var body changePwdRequest

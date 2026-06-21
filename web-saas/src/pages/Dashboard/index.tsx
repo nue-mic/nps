@@ -3,7 +3,7 @@ import { PageContainer, StatisticCard, ProCard } from '@ant-design/pro-component
 import { Typography, Tag, Alert, Button, App as AntApp } from 'antd'
 import { NotificationOutlined, DesktopOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined, GiftOutlined } from '@ant-design/icons'
 import { fetchClients, fetchSaasOverview } from '@/services/auth'
-import { fetchPublicSettings, type PublicSettings } from '@/services/admin'
+import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
 import { checkinStatus, doCheckin } from '@/services/wallet'
 import { fetchUsageTrend, type UsageSnapshot } from '@/services/usage'
 import { yuan } from '@/services/commerce'
@@ -62,6 +62,7 @@ export default function DashboardPage() {
     }
   }
 
+  const canCheckin = featureOn(settings, FEATURE.checkin)
   const now = Math.floor(Date.now() / 1000)
   const total = clients.length
   const online = clients.filter((c) => c.is_connect).length
@@ -122,31 +123,33 @@ export default function DashboardPage() {
         <UsageChart data={trend} />
       </ProCard>
 
-      <ProCard
-        style={{ marginTop: 16 }}
-        title={
-          <span>
-            <GiftOutlined style={{ color: '#14b8a6', marginRight: 8 }} />
-            每日签到
-          </span>
-        }
-        extra={
-          <Button
-            type="primary"
-            disabled={checked}
-            loading={checkinBusy}
-            onClick={handleCheckin}
-            data-testid="checkin-btn"
-          >
-            {checked ? '今日已签到' : `签到领 ¥${yuan(reward)}`}
-          </Button>
-        }
-        data-testid="checkin-card"
-      >
-        <Typography.Text type="secondary">
-          每日签到可领取余额奖励，余额可用于购买套餐与充值抵扣。
-        </Typography.Text>
-      </ProCard>
+      {canCheckin ? (
+        <ProCard
+          style={{ marginTop: 16 }}
+          title={
+            <span>
+              <GiftOutlined style={{ color: '#14b8a6', marginRight: 8 }} />
+              每日签到
+            </span>
+          }
+          extra={
+            <Button
+              type="primary"
+              disabled={checked}
+              loading={checkinBusy}
+              onClick={handleCheckin}
+              data-testid="checkin-btn"
+            >
+              {checked ? '今日已签到' : `签到领 ¥${yuan(reward)}`}
+            </Button>
+          }
+          data-testid="checkin-card"
+        >
+          <Typography.Text type="secondary">
+            每日签到可领取余额奖励，余额可用于购买套餐与充值抵扣。
+          </Typography.Text>
+        </ProCard>
+      ) : null}
 
       <ProCard style={{ marginTop: 16 }} title="欢迎" data-testid="welcome-card">
         <Typography.Paragraph type="secondary">
