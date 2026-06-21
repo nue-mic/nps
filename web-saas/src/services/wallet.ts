@@ -20,8 +20,8 @@ export async function fetchWallet(): Promise<WalletData> {
   return (await apiGet<WalletData>('/api/saas/wallet')).data
 }
 
-export async function recharge(amountCents: number): Promise<Order> {
-  return (await apiPost<Order>('/api/saas/wallet/recharge', { amount_cents: amountCents })).data
+export async function recharge(amountCents: number, channel?: string): Promise<Order> {
+  return (await apiPost<Order>('/api/saas/wallet/recharge', { amount_cents: amountCents, pay_channel: channel })).data
 }
 
 export async function payOrderBalance(orderNo: string): Promise<Order> {

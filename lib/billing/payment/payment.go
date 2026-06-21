@@ -14,11 +14,45 @@ import (
 
 // Config 是某支付通道的运行参数（来自「支付配置」/Setting 表）。
 type Config struct {
-	Channel string // epay|manual
+	Channel string // epay|manual|alipay|wxpay|stripe
 	Gateway string // epay 网关根地址，如 https://pay.example.com/
 	PID     string // 商户 ID
 	Key     string // 商户密钥
 	PayType string // alipay|wxpay（epay 可选）
+	// Extra 携带官方通道（支付宝/微信/Stripe）所需的扩展凭证（来自 Setting 表）。
+	Extra map[string]string
+}
+
+// extra 安全读取扩展配置。
+func (c Config) extra(key string) string {
+	if c.Extra == nil {
+		return ""
+	}
+	return strings.TrimSpace(c.Extra[key])
+}
+
+// Callback 封装一次支付异步回调的全部输入，兼容表单型（epay/支付宝）与
+// 原始 body + 签名头型（Stripe/微信 v3）。
+type Callback struct {
+	Params  map[string]string
+	RawBody []byte
+	Headers map[string]string
+}
+
+func (cb Callback) header(key string) string {
+	if cb.Headers == nil {
+		return ""
+	}
+	if v, ok := cb.Headers[key]; ok {
+		return v
+	}
+	// 头部大小写不敏感兜底
+	for k, v := range cb.Headers {
+		if strings.EqualFold(k, key) {
+			return v
+		}
+	}
+	return ""
 }
 
 // CreateInput 是发起支付所需信息。
@@ -52,7 +86,7 @@ type CallbackResult struct {
 type Provider interface {
 	Name() string
 	Create(cfg Config, in CreateInput) (*CreateResult, error)
-	VerifyCallback(cfg Config, params map[string]string) (*CallbackResult, error)
+	VerifyCallback(cfg Config, cb Callback) (*CallbackResult, error)
 }
 
 // Get 按通道名返回 Provider。
@@ -62,8 +96,29 @@ func Get(channel string) (Provider, error) {
 		return EpayProvider{}, nil
 	case "manual":
 		return ManualProvider{}, nil
+	case "alipay":
+		return AlipayProvider{}, nil
+	case "wxpay", "wechat":
+		return WxpayProvider{}, nil
+	case "stripe":
+		return StripeProvider{}, nil
 	default:
 		return nil, fmt.Errorf("unsupported payment channel %q", channel)
+	}
+}
+
+// SupportedChannels 返回全部支持的通道名。
+func SupportedChannels() []string {
+	return []string{"epay", "alipay", "wxpay", "stripe", "manual"}
+}
+
+// ExtraSettingKeys 返回官方通道（支付宝/微信/Stripe）所需的全部配置键，
+// 供「系统设置」页与配置加载使用。
+func ExtraSettingKeys() []string {
+	return []string{
+		"alipay_app_id", "alipay_private_key", "alipay_public_key", "alipay_gateway",
+		"wxpay_mchid", "wxpay_appid", "wxpay_serial_no", "wxpay_private_key", "wxpay_apiv3_key", "wxpay_platform_public_key",
+		"stripe_secret_key", "stripe_webhook_secret", "stripe_currency",
 	}
 }
 
@@ -146,7 +201,8 @@ func (EpayProvider) Create(cfg Config, in CreateInput) (*CreateResult, error) {
 	}, nil
 }
 
-func (EpayProvider) VerifyCallback(cfg Config, params map[string]string) (*CallbackResult, error) {
+func (EpayProvider) VerifyCallback(cfg Config, cb Callback) (*CallbackResult, error) {
+	params := cb.Params
 	got := strings.ToLower(strings.TrimSpace(params["sign"]))
 	want := Sign(params, cfg.Key)
 	if got == "" || got != want {
@@ -178,7 +234,8 @@ func (ManualProvider) Create(cfg Config, in CreateInput) (*CreateResult, error) 
 }
 
 // VerifyCallback 对 manual 通道按共享密钥校验。
-func (ManualProvider) VerifyCallback(cfg Config, params map[string]string) (*CallbackResult, error) {
+func (ManualProvider) VerifyCallback(cfg Config, cb Callback) (*CallbackResult, error) {
+	params := cb.Params
 	if strings.TrimSpace(cfg.Key) != "" && strings.TrimSpace(params["token"]) != strings.TrimSpace(cfg.Key) {
 		return &CallbackResult{Success: false}, fmt.Errorf("manual token mismatch")
 	}

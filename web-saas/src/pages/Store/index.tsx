@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PageContainer } from '@ant-design/pro-components'
-import { Card, Row, Col, Button, Tag, Typography, App as AntApp, Modal, Spin, Divider, Space } from 'antd'
+import { Card, Row, Col, Button, Tag, Typography, App as AntApp, Modal, Spin, Divider, Space, Radio } from 'antd'
 import { CheckCircleFilled, ThunderboltFilled } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -10,10 +10,39 @@ import {
   simulatePay,
   parseFeatures,
   yuan,
+  PAY_CHANNEL_LABEL,
   type ProductGroup,
   type Product,
 } from '@/services/commerce'
 import { payOrderBalance } from '@/services/wallet'
+import { fetchPublicSettings } from '@/services/admin'
+
+// ChannelRadio 在线支付渠道选择器：内部维护选中态，并通过 onChange 回传给下单流程。
+function ChannelRadio({ channels, onChange }: { channels: string[]; onChange: (c: string) => void }) {
+  const [v, setV] = useState(channels[0])
+  useEffect(() => {
+    onChange(channels[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <Radio.Group
+      value={v}
+      onChange={(e) => {
+        setV(e.target.value)
+        onChange(e.target.value)
+      }}
+      optionType="button"
+      buttonStyle="solid"
+      style={{ marginTop: 8 }}
+    >
+      {channels.map((c) => (
+        <Radio.Button key={c} value={c}>
+          {PAY_CHANNEL_LABEL[c] || c}
+        </Radio.Button>
+      ))}
+    </Radio.Group>
+  )
+}
 
 const { Title, Text } = Typography
 
@@ -29,6 +58,8 @@ export default function StorePage() {
   const [groups, setGroups] = useState<ProductGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [buying, setBuying] = useState<number>(0)
+  // onlineChannels 已配置就绪的在线支付通道（排除 manual 兜底）。
+  const [onlineChannels, setOnlineChannels] = useState<string[]>([])
 
   const load = async () => {
     setLoading(true)
@@ -42,66 +73,86 @@ export default function StorePage() {
   }
   useEffect(() => {
     load()
+    fetchPublicSettings()
+      .then((s) => setOnlineChannels((s.pay_channels || []).filter((c) => c !== 'manual')))
+      .catch(() => {})
   }, [])
 
-  const handleBuy = async (p: Product) => {
-    setBuying(p.id)
-    try {
-      const order = await createOrder(p.id)
-      const onBalance = async () => {
-        try {
-          await payOrderBalance(order.order_no)
-          message.success('余额支付成功，套餐已开通！')
-          navigate('/instances')
-        } catch (e) {
-          message.error((e as Error).message)
-        }
+  const handleBuy = (p: Product) => {
+    // 渠道在支付时随订单一并提交（后端按订单持久化的渠道解析配置）。
+    let chosen = onlineChannels[0] || ''
+    const onBalance = async () => {
+      setBuying(p.id)
+      try {
+        const order = await createOrder(p.id)
+        await payOrderBalance(order.order_no)
+        message.success('余额支付成功，套餐已开通！')
+        navigate('/instances')
+      } catch (e) {
+        message.error((e as Error).message)
+      } finally {
+        setBuying(0)
       }
-      const onOnline = async () => {
+    }
+    const onOnline = async () => {
+      setBuying(p.id)
+      try {
+        const order = await createOrder(p.id, 1, chosen || undefined)
         const pay = await payOrder(order.order_no)
         if (pay.method === 'redirect' && pay.pay_url) {
           window.location.href = pay.pay_url
           return
         }
+        if (pay.method === 'qrcode' && pay.qrcode) {
+          message.info('请使用手机扫码完成支付')
+          window.open(pay.pay_url || pay.qrcode, '_blank')
+          return
+        }
         await simulatePay(order.order_no)
         message.success('支付成功，套餐已开通！')
         navigate('/instances')
+      } catch (e) {
+        message.error((e as Error).message)
+      } finally {
+        setBuying(0)
       }
-      const inst = modal.confirm({
-        title: '确认支付',
-        icon: <ThunderboltFilled style={{ color: '#14b8a6' }} />,
-        content: (
-          <div>
-            <p>
-              订单号：<b>{order.order_no}</b>
-            </p>
-            <p>
-              金额：<b style={{ color: '#14b8a6' }}>¥{yuan(order.amount_cents)}</b>
-            </p>
-            <Button
-              size="small"
-              onClick={async () => {
-                inst.destroy()
-                await onBalance()
-              }}
-              data-testid="pay-balance"
-            >
-              余额支付
-            </Button>
-            <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-              或点击下方「在线支付/模拟支付」按钮。
-            </Text>
-          </div>
-        ),
-        okText: '在线支付',
-        cancelText: '稍后支付',
-        onOk: onOnline,
-      })
-    } catch (e) {
-      message.error((e as Error).message)
-    } finally {
-      setBuying(0)
     }
+    const inst = modal.confirm({
+      title: '确认支付',
+      icon: <ThunderboltFilled style={{ color: '#14b8a6' }} />,
+      content: (
+        <div>
+          <p>
+            套餐：<b>{p.name}</b>
+          </p>
+          <p>
+            金额：<b style={{ color: '#14b8a6' }}>¥{yuan(p.price_cents)}</b>
+          </p>
+          {onlineChannels.length > 1 && (
+            <div style={{ marginBottom: 8 }}>
+              <Text type="secondary">支付方式：</Text>
+              <ChannelRadio channels={onlineChannels} onChange={(c) => (chosen = c)} />
+            </div>
+          )}
+          <Button
+            size="small"
+            onClick={async () => {
+              inst.destroy()
+              await onBalance()
+            }}
+            data-testid="pay-balance"
+          >
+            余额支付
+          </Button>
+          <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+            或点击下方「在线支付/模拟支付」按钮。
+          </Text>
+        </div>
+      ),
+      okText: '在线支付',
+      cancelText: '稍后支付',
+      onOk: onOnline,
+    })
   }
 
   return (

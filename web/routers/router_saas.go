@@ -1,6 +1,8 @@
 package routers
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -26,6 +28,11 @@ func payNotifyHandler() gin.HandlerFunc {
 			c.String(http.StatusOK, "fail")
 			return
 		}
+		var rawBody []byte
+		if c.Request.Body != nil {
+			rawBody, _ = io.ReadAll(c.Request.Body)
+			c.Request.Body = io.NopCloser(bytes.NewReader(rawBody))
+		}
 		_ = c.Request.ParseForm()
 		params := map[string]string{}
 		for k, vs := range c.Request.Form {
@@ -33,18 +40,21 @@ func payNotifyHandler() gin.HandlerFunc {
 				params[k] = vs[0]
 			}
 		}
+		headers := map[string]string{}
+		for k := range c.Request.Header {
+			headers[k] = c.Request.Header.Get(k)
+		}
 		cfg := resolveSaasPaymentConfig(channel)
-		res, err := provider.VerifyCallback(cfg, params)
+		res, err := provider.VerifyCallback(cfg, payment.Callback{Params: params, RawBody: rawBody, Headers: headers})
 		if err != nil || res == nil || !res.Success {
-			c.String(http.StatusOK, "fail")
+			payNotifyFail(c, channel)
 			return
 		}
 		if err := billingfulfill.SettleOrder(billing.GlobalDB, file.GetDb(), res.OutTradeNo, channel, res.TradeNo, time.Now()); err != nil {
-			c.String(http.StatusOK, "fail")
+			payNotifyFail(c, channel)
 			return
 		}
-		// 易支付等网关约定：成功须返回纯文本 "success"。
-		c.String(http.StatusOK, "success")
+		payNotifyOK(c, channel)
 	}
 }
 
@@ -67,11 +77,39 @@ func resolveSaasPaymentConfig(channel string) payment.Config {
 		}
 		return ""
 	}
+	extra := map[string]string{}
+	for _, k := range payment.ExtraSettingKeys() {
+		extra[k] = get(k)
+	}
 	return payment.Config{
 		Channel: channel,
 		Gateway: get("epay_gateway"),
 		PID:     get("epay_pid"),
 		Key:     get("epay_key"),
 		PayType: get("epay_type"),
+		Extra:   extra,
+	}
+}
+
+// payNotifyOK / payNotifyFail 按通道约定返回不同的成功/失败响应。
+func payNotifyOK(c *gin.Context, channel string) {
+	switch channel {
+	case "wxpay", "wechat":
+		c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "成功"})
+	case "stripe":
+		c.Status(http.StatusOK)
+	default:
+		c.String(http.StatusOK, "success")
+	}
+}
+
+func payNotifyFail(c *gin.Context, channel string) {
+	switch channel {
+	case "wxpay", "wechat":
+		c.JSON(http.StatusBadRequest, gin.H{"code": "FAIL", "message": "失败"})
+	case "stripe":
+		c.Status(http.StatusBadRequest)
+	default:
+		c.String(http.StatusOK, "fail")
 	}
 }

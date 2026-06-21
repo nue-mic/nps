@@ -57,7 +57,7 @@ func TestEpayCreateAndVerifyRoundTrip(t *testing.T) {
 		"trade_status": "TRADE_SUCCESS",
 	}
 	cb["sign"] = Sign(cb, cfg.Key)
-	r, err := EpayProvider{}.VerifyCallback(cfg, cb)
+	r, err := EpayProvider{}.VerifyCallback(cfg, Callback{Params: cb})
 	if err != nil {
 		t.Fatalf("verify: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestEpayCreateAndVerifyRoundTrip(t *testing.T) {
 
 	// 篡改签名应被拒绝。
 	cb["sign"] = "tampered"
-	if r2, err := (EpayProvider{}).VerifyCallback(cfg, cb); err == nil || r2.Success {
+	if r2, err := (EpayProvider{}).VerifyCallback(cfg, Callback{Params: cb}); err == nil || r2.Success {
 		t.Fatal("expected sign mismatch rejection")
 	}
 }
@@ -78,10 +78,10 @@ func TestManualProvider(t *testing.T) {
 	if err != nil || res.Method != "manual" {
 		t.Fatalf("manual create: %+v err=%v", res, err)
 	}
-	if _, err := (ManualProvider{}).VerifyCallback(cfg, map[string]string{"out_trade_no": "NPS002"}); err == nil {
+	if _, err := (ManualProvider{}).VerifyCallback(cfg, Callback{Params: map[string]string{"out_trade_no": "NPS002"}}); err == nil {
 		t.Fatal("expected token mismatch")
 	}
-	r, err := (ManualProvider{}).VerifyCallback(cfg, map[string]string{"out_trade_no": "NPS002", "token": "shared", "money": "3.00"})
+	r, err := (ManualProvider{}).VerifyCallback(cfg, Callback{Params: map[string]string{"out_trade_no": "NPS002", "token": "shared", "money": "3.00"}})
 	if err != nil || !r.Success || r.AmountCents != 300 {
 		t.Fatalf("manual verify: %+v err=%v", r, err)
 	}

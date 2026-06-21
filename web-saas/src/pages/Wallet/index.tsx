@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { PageContainer, ProCard, StatisticCard, ProTable, type ProColumns } from '@ant-design/pro-components'
-import { Button, App as AntApp, Modal, InputNumber, Space, Tag } from 'antd'
+import { Button, App as AntApp, Modal, InputNumber, Space, Tag, Radio } from 'antd'
 import { WalletOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { fetchWallet, recharge, type WalletTx } from '@/services/wallet'
-import { payOrder, simulatePay, yuan } from '@/services/commerce'
+import { payOrder, simulatePay, yuan, PAY_CHANNEL_LABEL } from '@/services/commerce'
+import { fetchPublicSettings } from '@/services/admin'
 
 const txType: Record<string, { c: string; t: string }> = {
   recharge: { c: 'green', t: '充值' },
@@ -22,6 +23,8 @@ export default function WalletPage() {
   const [amount, setAmount] = useState<number>(10)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [onlineChannels, setOnlineChannels] = useState<string[]>([])
+  const [channel, setChannel] = useState<string>('')
 
   const load = async () => {
     setLoading(true)
@@ -35,6 +38,13 @@ export default function WalletPage() {
   }
   useEffect(() => {
     load()
+    fetchPublicSettings()
+      .then((s) => {
+        const chs = (s.pay_channels || []).filter((c) => c !== 'manual')
+        setOnlineChannels(chs)
+        setChannel(chs[0] || '')
+      })
+      .catch(() => {})
   }, [])
 
   const doRecharge = async () => {
@@ -44,10 +54,15 @@ export default function WalletPage() {
     }
     setBusy(true)
     try {
-      const order = await recharge(Math.round(amount * 100))
+      const order = await recharge(Math.round(amount * 100), channel || undefined)
       const pay = await payOrder(order.order_no)
       if (pay.method === 'redirect' && pay.pay_url) {
         window.location.href = pay.pay_url
+        return
+      }
+      if (pay.method === 'qrcode' && pay.qrcode) {
+        message.info('请使用手机扫码完成支付')
+        window.open(pay.pay_url || pay.qrcode, '_blank')
         return
       }
       await simulatePay(order.order_no)
@@ -139,6 +154,23 @@ export default function WalletPage() {
               </Button>
             ))}
           </Space>
+          {onlineChannels.length > 1 && (
+            <div>
+              <span style={{ marginRight: 8 }}>支付方式：</span>
+              <Radio.Group
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
+                optionType="button"
+                buttonStyle="solid"
+              >
+                {onlineChannels.map((c) => (
+                  <Radio.Button key={c} value={c}>
+                    {PAY_CHANNEL_LABEL[c] || c}
+                  </Radio.Button>
+                ))}
+              </Radio.Group>
+            </div>
+          )}
           <Button type="primary" block loading={busy} onClick={doRecharge} data-testid="recharge-submit">
             立即充值 ¥{amount}
           </Button>

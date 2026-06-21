@@ -11,6 +11,7 @@ import (
 
 	"github.com/djylb/nps/lib/billing"
 	billingfulfill "github.com/djylb/nps/lib/billing/fulfill"
+	"github.com/djylb/nps/lib/billing/payment"
 	"github.com/djylb/nps/lib/common"
 	"github.com/djylb/nps/lib/file"
 )
@@ -43,11 +44,15 @@ func (a *App) writeAudit(c Context, action, targetType, targetID string, detail 
 
 // ---------- 系统设置 / 支付配置 ----------
 
-var settingKeys = []string{
-	"epay_gateway", "epay_pid", "epay_key", "epay_type",
-	"site_name", "site_icp", "site_customer", "announcement",
-	"checkin_reward_cents",
-}
+var settingKeys = func() []string {
+	keys := []string{
+		"epay_gateway", "epay_pid", "epay_key", "epay_type",
+		"site_name", "site_icp", "site_customer", "announcement",
+		"checkin_reward_cents",
+	}
+	// 追加官方支付通道（支付宝/微信/Stripe）所需的全部凭证键。
+	return append(keys, payment.ExtraSettingKeys()...)
+}()
 
 func (a *App) SaasAdminGetSettings(c Context) {
 	setManagementNoStoreHeaders(c)
@@ -112,13 +117,20 @@ func (a *App) SaasPublicSettings(c Context) {
 		}
 		return ""
 	}
-	epayReady := get("epay_gateway") != "" && get("epay_pid") != "" && get("epay_key") != ""
+	channels := readyPaymentChannels(get)
+	epayReady := false
+	for _, ch := range channels {
+		if ch == "epay" {
+			epayReady = true
+		}
+	}
 	respondManagementData(c, http.StatusOK, map[string]any{
-		"site_name":    get("site_name"),
-		"site_icp":     get("site_icp"),
+		"site_name":     get("site_name"),
+		"site_icp":      get("site_icp"),
 		"site_customer": get("site_customer"),
-		"announcement": get("announcement"),
-		"epay_ready":   epayReady,
+		"announcement":  get("announcement"),
+		"epay_ready":    epayReady,
+		"pay_channels":  channels, // 已配置就绪、可供下单选择的官方通道（含 manual 兜底）
 	}, saasMeta(c))
 }
 
@@ -301,8 +313,8 @@ func (a *App) SaasAdminBulkRenew(c Context) {
 		clientID := 0
 		saasDB().Create(&billing.RenewalRecord{
 			UserID: uid, ClientID: &clientID, Source: "bulk", SourceRef: "admin-bulk",
-			IdemKey:   "bulk:" + strconv.Itoa(uid) + ":" + now.Format("20060102150405.000"),
-			Operator:  "admin", CreatedAt: now,
+			IdemKey:  "bulk:" + strconv.Itoa(uid) + ":" + now.Format("20060102150405.000"),
+			Operator: "admin", CreatedAt: now,
 		})
 	}
 	a.writeAudit(c, "user.bulk_renew", "user", "", map[string]any{"users": len(body.UserIDs), "days": body.Days})

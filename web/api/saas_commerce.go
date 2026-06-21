@@ -247,32 +247,78 @@ func (a *App) markOrderPaidAndFulfill(order *billing.Order, channel, tradeNo str
 	return billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, channel, tradeNo, common.TimeNow())
 }
 
-// resolvePaymentConfig 解析支付通道配置：优先 epay(已配置)，否则 manual。
-func (a *App) resolvePaymentConfig(preferred string) (payment.Config, string) {
+// settingGetter 返回一个从 Setting 表读取（去空白）配置值的闭包。
+func settingGetter() func(string) string {
 	db := saasDB()
-	get := func(key string) string {
+	return func(key string) string {
 		var s billing.Setting
 		if err := db.First(&s, "key = ?", key).Error; err == nil {
 			return strings.TrimSpace(s.Value)
 		}
 		return ""
 	}
-	gateway, pid, key := get("epay_gateway"), get("epay_pid"), get("epay_key")
-	epayReady := gateway != "" && pid != "" && key != ""
+}
 
-	channel := strings.ToLower(strings.TrimSpace(preferred))
-	if channel == "" {
-		if epayReady {
-			channel = "epay"
-		} else {
-			channel = "manual"
+// paymentChannelReady 判断某官方通道是否已配置齐全（manual 永远就绪）。
+func paymentChannelReady(channel string, get func(string) string) bool {
+	switch strings.ToLower(strings.TrimSpace(channel)) {
+	case "epay":
+		return get("epay_gateway") != "" && get("epay_pid") != "" && get("epay_key") != ""
+	case "alipay":
+		return get("alipay_app_id") != "" && get("alipay_private_key") != ""
+	case "wxpay", "wechat":
+		return get("wxpay_mchid") != "" && get("wxpay_appid") != "" && get("wxpay_serial_no") != "" && get("wxpay_private_key") != ""
+	case "stripe":
+		return get("stripe_secret_key") != ""
+	case "manual":
+		return true
+	default:
+		return false
+	}
+}
+
+// readyPaymentChannels 返回当前已配置就绪、可供下单选择的通道列表（manual 始终兜底）。
+func readyPaymentChannels(get func(string) string) []string {
+	out := make([]string, 0, 5)
+	for _, ch := range []string{"epay", "alipay", "wxpay", "stripe"} {
+		if paymentChannelReady(ch, get) {
+			out = append(out, ch)
 		}
 	}
-	if channel == "epay" && !epayReady {
+	return append(out, "manual")
+}
+
+// resolvePaymentConfig 解析支付通道配置：选定通道若未就绪则回退 manual；
+// 同时装配官方通道（支付宝/微信/Stripe）所需的全部扩展凭证。
+func (a *App) resolvePaymentConfig(preferred string) (payment.Config, string) {
+	get := settingGetter()
+
+	channel := strings.ToLower(strings.TrimSpace(preferred))
+	if channel == "wechat" {
+		channel = "wxpay"
+	}
+	if channel == "" {
+		// 未指定：优先 epay，其次任一已就绪的官方通道，最后 manual。
+		for _, ch := range readyPaymentChannels(get) {
+			channel = ch
+			break
+		}
+	}
+	if !paymentChannelReady(channel, get) {
 		channel = "manual"
 	}
+
+	extra := map[string]string{}
+	for _, k := range payment.ExtraSettingKeys() {
+		extra[k] = get(k)
+	}
 	return payment.Config{
-		Channel: channel, Gateway: gateway, PID: pid, Key: key, PayType: get("epay_type"),
+		Channel: channel,
+		Gateway: get("epay_gateway"),
+		PID:     get("epay_pid"),
+		Key:     get("epay_key"),
+		PayType: get("epay_type"),
+		Extra:   extra,
 	}, channel
 }
 

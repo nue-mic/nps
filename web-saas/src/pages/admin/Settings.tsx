@@ -55,6 +55,102 @@ export default function AdminSettings() {
         </ProForm>
       </Card>
 
+      <Card
+        title="支付宝（官方电脑网站支付 · RSA2）"
+        loading={loading}
+        style={{ marginBottom: 16 }}
+        extra={values.alipay_app_id && values.alipay_private_key ? <Tag color="green">已配置</Tag> : <Tag>未配置</Tag>}
+      >
+        <ProForm
+          initialValues={values}
+          key={loading ? 'la' : 'ra'}
+          onFinish={async (v) => {
+            await adminUpdateSettings(v as Record<string, string>)
+            message.success('支付宝配置已保存')
+            setValues((p) => ({ ...p, ...v }))
+            return true
+          }}
+        >
+          <ProFormText name="alipay_app_id" label="APPID" placeholder="2021000000000000" />
+          <ProFormTextArea
+            name="alipay_private_key"
+            label="应用私钥 (PKCS8)"
+            placeholder="-----BEGIN PRIVATE KEY----- 或裸 base64"
+            fieldProps={{ autoSize: { minRows: 3, maxRows: 6 } }}
+          />
+          <ProFormTextArea
+            name="alipay_public_key"
+            label="支付宝公钥"
+            placeholder="用于回调验签，支付宝控制台获取"
+            fieldProps={{ autoSize: { minRows: 3, maxRows: 6 } }}
+          />
+          <ProFormText name="alipay_gateway" label="网关地址" placeholder="留空默认 https://openapi.alipay.com/gateway.do" />
+        </ProForm>
+      </Card>
+
+      <Card
+        title="微信支付（v3 · Native 扫码）"
+        loading={loading}
+        style={{ marginBottom: 16 }}
+        extra={
+          values.wxpay_mchid && values.wxpay_appid && values.wxpay_serial_no && values.wxpay_private_key ? (
+            <Tag color="green">已配置</Tag>
+          ) : (
+            <Tag>未配置</Tag>
+          )
+        }
+      >
+        <ProForm
+          initialValues={values}
+          key={loading ? 'lw' : 'rw'}
+          onFinish={async (v) => {
+            await adminUpdateSettings(v as Record<string, string>)
+            message.success('微信支付配置已保存')
+            setValues((p) => ({ ...p, ...v }))
+            return true
+          }}
+        >
+          <ProFormText name="wxpay_mchid" label="商户号 (mchid)" placeholder="1900000000" />
+          <ProFormText name="wxpay_appid" label="APPID" placeholder="公众号/小程序/APP 的 appid" />
+          <ProFormText name="wxpay_serial_no" label="商户证书序列号" placeholder="API 证书序列号" />
+          <ProFormTextArea
+            name="wxpay_private_key"
+            label="商户 API 私钥 (PKCS8)"
+            placeholder="apiclient_key.pem 内容"
+            fieldProps={{ autoSize: { minRows: 3, maxRows: 6 } }}
+          />
+          <ProFormText.Password name="wxpay_apiv3_key" label="APIv3 密钥" placeholder="32 位，回调解密用" />
+          <ProFormTextArea
+            name="wxpay_platform_public_key"
+            label="微信平台公钥（可选）"
+            placeholder="填入后启用回调签名校验，留空则仅解密"
+            fieldProps={{ autoSize: { minRows: 3, maxRows: 6 } }}
+          />
+        </ProForm>
+      </Card>
+
+      <Card
+        title="Stripe（Checkout 跳转收银台）"
+        loading={loading}
+        style={{ marginBottom: 16 }}
+        extra={values.stripe_secret_key ? <Tag color="green">已配置</Tag> : <Tag>未配置</Tag>}
+      >
+        <ProForm
+          initialValues={values}
+          key={loading ? 'ls' : 'rs'}
+          onFinish={async (v) => {
+            await adminUpdateSettings(v as Record<string, string>)
+            message.success('Stripe 配置已保存')
+            setValues((p) => ({ ...p, ...v }))
+            return true
+          }}
+        >
+          <ProFormText.Password name="stripe_secret_key" label="Secret Key" placeholder="sk_live_... 或 sk_test_..." />
+          <ProFormText.Password name="stripe_webhook_secret" label="Webhook 签名密钥" placeholder="whsec_...，回调验签用" />
+          <ProFormText name="stripe_currency" label="结算币种" placeholder="留空默认 usd" />
+        </ProForm>
+      </Card>
+
       <Card title="站点信息" loading={loading}>
         <ProForm
           initialValues={values}

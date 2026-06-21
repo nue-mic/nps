@@ -154,6 +154,7 @@ export interface PublicSettings {
   site_customer?: string
   announcement?: string
   epay_ready?: boolean
+  pay_channels?: string[]
 }
 export async function fetchPublicSettings(): Promise<PublicSettings> {
   return (await apiGet<PublicSettings>('/api/saas/public/settings')).data || {}

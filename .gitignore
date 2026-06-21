@@ -29,3 +29,6 @@ frontend/dist/
 web/static/app/*
 !web/static/app/.gitignore
 web/static/preview/
+
+# 本地测试运行目录（含 saas.db / nps 二进制 / 日志），不入库
+testrun/
