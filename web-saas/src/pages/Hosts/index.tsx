@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormText,
   ProFormTextArea,
   ProFormSelect,
@@ -35,6 +35,7 @@ import { ACL_MODES, PROXY_PROTOCOLS } from '@/services/tunnel'
 import { fetchClients } from '@/services/auth'
 import type { NpsClient } from '@/services/types'
 import CertModal from '@/components/CertModal'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 type HostFormValues = Record<string, unknown>
 
@@ -270,13 +271,13 @@ export default function HostsPage() {
         ]}
       />
 
-      <ModalForm<HostFormValues>
+      <DrawerForm<HostFormValues>
         key={formKey}
         title={editing ? `编辑域名 #${editing.id}` : '新建域名转发'}
         open={open}
         onOpenChange={setOpen}
-        width={580}
-        modalProps={{ destroyOnClose: true }}
+        width={DRAWER_WIDTH}
+        drawerProps={{ destroyOnClose: true }}
         initialValues={editing ? toFormValues(editing) : createDefaults}
         onFinish={submit}
         submitter={{ searchConfig: { submitText: editing ? '保存' : '创建' } }}
@@ -386,7 +387,7 @@ export default function HostsPage() {
             },
           ]}
         />
-      </ModalForm>
+      </DrawerForm>
 
       <CertModal
         host={certHost}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Modal, Tabs, Input, Button, App as AntApp, Form, InputNumber, Alert, Space } from 'antd'
+import { Drawer, Tabs, Input, Button, App as AntApp, Form, InputNumber, Alert, Space } from 'antd'
 import { updateHostCert, generateSelfSignedCert, type Host } from '@/services/host'
 import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 export default function CertModal({
   host,
@@ -78,7 +79,7 @@ export default function CertModal({
   }
 
   return (
-    <Modal title={`证书管理 - ${host.host}`} open={open} onCancel={() => onClose(false)} footer={null} width={640} destroyOnClose>
+    <Drawer title={`证书管理 - ${host.host}`} open={open} onClose={() => onClose(false)} width={DRAWER_WIDTH} destroyOnClose>
       <Tabs
         defaultActiveKey="auto"
         items={[
@@ -156,6 +157,6 @@ export default function CertModal({
             : []),
         ]}
       />
-    </Modal>
+    </Drawer>
   )
 }

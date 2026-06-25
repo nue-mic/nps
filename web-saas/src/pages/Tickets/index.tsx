@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormText,
   ProFormSelect,
   ProFormTextArea,
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
-import { Button, Tag, App as AntApp, Modal, Input, Space, Typography, Empty, Alert } from 'antd'
+import { Button, Tag, App as AntApp, Drawer, Input, Space, Typography, Empty, Alert } from 'antd'
 import { PlusOutlined, CustomerServiceOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
@@ -22,6 +22,7 @@ import {
   type TicketMessage,
 } from '@/services/ticket'
 import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 const statusTag: Record<string, { c: string; t: string }> = {
   open: { c: 'gold', t: '待处理' },
@@ -136,15 +137,16 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
           admin || !canTicket
             ? undefined
             : () => [
-                <ModalForm
+                <DrawerForm
                   key="create"
                   title="提交工单"
+                  width={DRAWER_WIDTH}
                   trigger={
                     <Button type="primary" icon={<PlusOutlined />} data-testid="new-ticket">
                       提交工单
                     </Button>
                   }
-                  modalProps={{ destroyOnClose: true }}
+                  drawerProps={{ destroyOnClose: true }}
                   onFinish={async (v: { subject: string; category: string; content: string }) => {
                     try {
                       await createTicket(v)
@@ -169,12 +171,12 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
                     ]}
                   />
                   <ProFormTextArea name="content" label="问题描述" rules={[{ required: true }]} fieldProps={{ rows: 5 }} />
-                </ModalForm>,
+                </DrawerForm>,
               ]
         }
       />
 
-      <Modal
+      <Drawer
         title={
           <span>
             <CustomerServiceOutlined style={{ color: '#14b8a6', marginRight: 8 }} />
@@ -182,8 +184,8 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
           </span>
         }
         open={!!cur}
-        onCancel={() => setCur(null)}
-        width={680}
+        onClose={() => setCur(null)}
+        width={DRAWER_WIDTH}
         footer={
           cur?.status !== 'closed'
             ? [
@@ -239,7 +241,7 @@ export default function TicketsPage({ admin = false }: { admin?: boolean }) {
             </Button>
           </Space.Compact>
         )}
-      </Modal>
+      </Drawer>
     </PageContainer>
   )
 }

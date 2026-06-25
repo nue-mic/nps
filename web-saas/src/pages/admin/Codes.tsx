@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormDigit,
   ProFormText,
   ProFormSelect,
@@ -19,6 +19,7 @@ import {
   type CodeBatch,
 } from '@/services/admin'
 import type { Product } from '@/services/commerce'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 export default function AdminCodes() {
   const actionRef = useRef<ActionType>()
@@ -71,7 +72,7 @@ export default function AdminCodes() {
           return { data: list, success: true, total: list.length }
         }}
         toolBarRender={() => [
-          <ModalForm
+          <DrawerForm
             key="gen"
             title="生成激活码批次"
             trigger={
@@ -79,7 +80,8 @@ export default function AdminCodes() {
                 生成批次
               </Button>
             }
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: Record<string, unknown>) => {
               try {
                 await adminGenerateCodes(Number(v.product_id), Number(v.count), String(v.prefix || ''))
@@ -100,7 +102,7 @@ export default function AdminCodes() {
             />
             <ProFormDigit name="count" label="生成数量" min={1} max={10000} rules={[{ required: true }]} initialValue={10} />
             <ProFormText name="prefix" label="前缀(可选)" placeholder="如 NPS" />
-          </ModalForm>,
+          </DrawerForm>,
         ]}
       />
     </PageContainer>

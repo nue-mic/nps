@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormText,
   ProFormDigit,
   ProFormSelect,
@@ -17,6 +17,7 @@ import {
   adminDeleteProduct,
 } from '@/services/admin'
 import { yuan, type Product } from '@/services/commerce'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 const typeOptions = [
   { value: 'subscription', label: '订阅套餐' },
@@ -80,7 +81,7 @@ export default function AdminProducts() {
           return { data: products, success: true, total: products.length }
         }}
         toolBarRender={() => [
-          <ModalForm
+          <DrawerForm
             key="add"
             title="新建商品"
             trigger={
@@ -89,7 +90,8 @@ export default function AdminProducts() {
               </Button>
             }
             initialValues={{ type: 'subscription', status: 1, group_id: 1 }}
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: Record<string, unknown>) => {
               try {
                 const ent = {
@@ -130,7 +132,7 @@ export default function AdminProducts() {
                 { value: 0, label: '下架' },
               ]}
             />
-          </ModalForm>,
+          </DrawerForm>,
         ]}
       />
     </PageContainer>

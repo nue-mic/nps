@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormText,
   ProFormDigit,
   type ActionType,
@@ -11,6 +11,7 @@ import {
 import { Button, Tag, App as AntApp, Popconfirm } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { adminListServers, adminCreateServer, adminDeleteServer, type Server } from '@/services/admin'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 export default function AdminServers() {
   const actionRef = useRef<ActionType>()
@@ -59,11 +60,12 @@ export default function AdminServers() {
           return { data: list, success: true, total: list.length }
         }}
         toolBarRender={() => [
-          <ModalForm
+          <DrawerForm
             key="add"
             title="新建服务器"
             trigger={<Button type="primary" icon={<PlusOutlined />} data-testid="new-server">新建服务器</Button>}
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: Record<string, unknown>) => {
               try {
                 await adminCreateServer({
@@ -87,7 +89,7 @@ export default function AdminServers() {
             <ProFormText name="isp" label="线路" placeholder="联通/电信/BGP" />
             <ProFormText name="node_ref" label="节点标识" placeholder="关联的 nps 节点/客户端标识" />
             <ProFormDigit name="bandwidth_mbps" label="带宽(Mbps)" min={0} />
-          </ModalForm>,
+          </DrawerForm>,
         ]}
       />
     </PageContainer>

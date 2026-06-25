@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Modal, Descriptions, Tag, Typography, Spin, Alert, Input } from 'antd'
+import { Drawer, Descriptions, Tag, Typography, Spin, Alert, Input } from 'antd'
 import dayjs from 'dayjs'
 import { fetchClientDetail } from '@/services/auth'
 import type { NpsClient } from '@/services/types'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 const { Paragraph, Text } = Typography
 
@@ -36,7 +37,7 @@ export default function InstanceModal({
   const winCmd = `npc.exe -server=${serverHost}:8024 -vkey=${vkey} -type=tcp`
 
   return (
-    <Modal title={`实例详情 - ${c.remark || '未命名实例'}`} open={open} onCancel={onClose} footer={null} width={680}>
+    <Drawer title={`实例详情 - ${c.remark || '未命名实例'}`} open={open} onClose={onClose} width={DRAWER_WIDTH}>
       {loading ? (
         <div style={{ textAlign: 'center', padding: 40 }}>
           <Spin />
@@ -76,6 +77,6 @@ export default function InstanceModal({
           <Input.TextArea value={winCmd} readOnly autoSize style={{ fontFamily: 'monospace' }} />
         </>
       )}
-    </Modal>
+    </Drawer>
   )
 }

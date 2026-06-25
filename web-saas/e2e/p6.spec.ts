@@ -27,7 +27,7 @@ test('工单：用户提交 → 查看 → 回复', async ({ page }) => {
   await page.getByTestId('new-ticket').click()
   await page.locator('#subject').fill('客户端连接异常')
   await page.locator('#content').fill('我的 npc 无法连接到服务器，请协助')
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
   await expect(page.getByText('客户端连接异常')).toBeVisible({ timeout: 15_000 })
 
   // 查看工单详情

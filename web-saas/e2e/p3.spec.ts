@@ -35,9 +35,9 @@ test('管理员通过 UI 生成激活码批次', async ({ page }) => {
   await page.goto('/admin/codes')
   await page.getByTestId('gen-codes').click()
   // 选择商品
-  await page.locator('.ant-modal-body .ant-select').first().click()
+  await page.locator('.ant-drawer-body .ant-select').first().click()
   await page.locator('.ant-select-item-option').first().click()
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
   // 批次表格应出现新行（含 B 开头批次号）
   await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible({ timeout: 15_000 })
 })

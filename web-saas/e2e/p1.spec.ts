@@ -22,7 +22,7 @@ test('隧道管理：新建 TCP 隧道 → 列表可见 → 删除', async ({ pa
   await page.getByLabel('远程端口').fill(String(port))
   await page.getByPlaceholder('例如 127.0.0.1:8080').fill('127.0.0.1:8080')
   // 提交（客户端实例与类型已有默认值）：点模态框 footer 的主按钮
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
 
   // 列表应出现该端口的隧道
   await expect(page.getByText(String(port))).toBeVisible({ timeout: 15_000 })
@@ -48,12 +48,12 @@ test('域名转发：新建域名 → 列表可见 → 删除', async ({ page })
   const domain = `e2e${Date.now().toString(36)}.example.com`
   await page.getByTestId('new-host').click()
   // 显式选择客户端实例（等待异步加载的选项出现再选）
-  await page.locator('.ant-modal-body .ant-select').first().click()
+  await page.locator('.ant-drawer-body .ant-select').first().click()
   await page.locator('.ant-select-item-option').first().waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('.ant-select-item-option').first().click()
   await page.getByPlaceholder('如 app.example.com').fill(domain)
   await page.getByPlaceholder('例如 127.0.0.1:8080').fill('127.0.0.1:8080')
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
 
   await expect(page.getByText(domain, { exact: false })).toBeVisible({ timeout: 15_000 })
 

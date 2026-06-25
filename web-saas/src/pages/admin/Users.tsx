@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormDigit,
   ProFormText,
   ProFormSelect,
@@ -16,6 +16,7 @@ import { adminListUsers, adminBulkRenew, adminCreateUser, adminAssignPackage, ad
 import { adminAdjustBalance } from '@/services/wallet'
 import { ProFormText as PFText } from '@ant-design/pro-components'
 import type { Product } from '@/services/commerce'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 export default function AdminUsers() {
   const actionRef = useRef<ActionType>()
@@ -49,14 +50,15 @@ export default function AdminUsers() {
       width: 200,
       render: (_, r) => (
         <Space size={0}>
-          <ModalForm
+          <DrawerForm
             title={`为用户 ${r.username} 分配套餐`}
             trigger={
               <Button size="small" type="link" icon={<GiftOutlined />} data-testid={`assign-${r.id}`}>
                 分配套餐
               </Button>
             }
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: { product_id: number }) => {
               try {
                 const res = await adminAssignPackage(r.id, Number(v.product_id))
@@ -75,15 +77,16 @@ export default function AdminUsers() {
               rules={[{ required: true }]}
               options={products.map((p) => ({ value: p.id, label: `${p.name} (¥${(p.price_cents / 100).toFixed(2)})` }))}
             />
-          </ModalForm>
-          <ModalForm
+          </DrawerForm>
+          <DrawerForm
             title={`调整 ${r.username} 的余额`}
             trigger={
               <Button size="small" type="link" icon={<WalletOutlined />} data-testid={`balance-${r.id}`}>
                 调整余额
               </Button>
             }
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: { amount_yuan: number; remark: string }) => {
               try {
                 await adminAdjustBalance(r.id, Math.round(Number(v.amount_yuan) * 100), v.remark || '')
@@ -103,7 +106,7 @@ export default function AdminUsers() {
               fieldProps={{ precision: 2 }}
             />
             <PFText name="remark" label="备注" />
-          </ModalForm>
+          </DrawerForm>
         </Space>
       ),
     },
@@ -123,7 +126,7 @@ export default function AdminUsers() {
           return { data: list, success: true, total: list.length }
         }}
         toolBarRender={() => [
-          <ModalForm
+          <DrawerForm
             key="create"
             title="新建用户"
             trigger={
@@ -131,7 +134,8 @@ export default function AdminUsers() {
                 新建用户
               </Button>
             }
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: { username: string; password: string }) => {
               try {
                 await adminCreateUser(v.username, v.password)
@@ -146,8 +150,8 @@ export default function AdminUsers() {
           >
             <ProFormText name="username" label="用户名" rules={[{ required: true }]} />
             <ProFormText.Password name="password" label="密码" rules={[{ required: true, min: 6 }]} />
-          </ModalForm>,
-          <ModalForm
+          </DrawerForm>,
+          <DrawerForm
             key="renew"
             title={`批量续费（已选 ${selected.length} 个用户）`}
             trigger={
@@ -155,7 +159,8 @@ export default function AdminUsers() {
                 批量续费
               </Button>
             }
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: { days: number }) => {
               try {
                 const r = await adminBulkRenew(selected, Number(v.days))
@@ -169,7 +174,7 @@ export default function AdminUsers() {
             }}
           >
             <ProFormDigit name="days" label="续费天数" min={1} max={3650} initialValue={30} rules={[{ required: true }]} />
-          </ModalForm>,
+          </DrawerForm>,
         ]}
       />
     </PageContainer>

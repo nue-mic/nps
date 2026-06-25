@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormText,
   ProFormDigit,
   type ActionType,
@@ -11,6 +11,7 @@ import {
 import { Button, App as AntApp, Popconfirm } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { adminListChannels, adminCreateChannel, adminDeleteChannel, type Channel } from '@/services/admin'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 export default function AdminChannels() {
   const actionRef = useRef<ActionType>()
@@ -52,11 +53,12 @@ export default function AdminChannels() {
           return { data: list, success: true, total: list.length }
         }}
         toolBarRender={() => [
-          <ModalForm
+          <DrawerForm
             key="add"
             title="新建渠道"
             trigger={<Button type="primary" icon={<PlusOutlined />} data-testid="new-channel">新建渠道</Button>}
-            modalProps={{ destroyOnClose: true }}
+            drawerProps={{ destroyOnClose: true }}
+            width={DRAWER_WIDTH}
             onFinish={async (v: Record<string, unknown>) => {
               try {
                 await adminCreateChannel({
@@ -76,7 +78,7 @@ export default function AdminChannels() {
             <ProFormText name="name" label="渠道名称" rules={[{ required: true }]} />
             <ProFormDigit name="commission_rate" label="佣金率(万分比 ‱)" min={0} max={10000} initialValue={1000} />
             <ProFormText name="remark" label="备注" />
-          </ModalForm>,
+          </DrawerForm>,
         ]}
       />
     </PageContainer>

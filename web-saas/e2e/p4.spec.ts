@@ -20,7 +20,7 @@ test('管理员手动建用户 → 分配套餐 → 成功开通', async ({ page
   await page.getByTestId('new-user').click()
   await page.getByLabel('用户名').fill(user)
   await page.getByLabel('密码').fill('pass123456')
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
   await expect(page.getByText('用户已创建')).toBeVisible({ timeout: 15_000 })
 
   // 列表倒序后新用户在首页，定位该行点击「分配套餐」
@@ -28,10 +28,10 @@ test('管理员手动建用户 → 分配套餐 → 成功开通', async ({ page
   await expect(row).toBeVisible({ timeout: 15_000 })
   await row.getByTestId(/^assign-/).click()
   // 选择套餐
-  await page.locator('.ant-modal-body .ant-select').first().click()
+  await page.locator('.ant-drawer-body .ant-select').first().click()
   await page.locator('.ant-select-item-option').first().waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('.ant-select-item-option').first().click()
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
   await expect(page.getByText(/已为.*开通/)).toBeVisible({ timeout: 15_000 })
 })
 
@@ -48,12 +48,12 @@ test('用户创建域名 → 生成自签 SSL 证书并应用', async ({ page })
   await page.goto('/hosts')
   const domain = `${uniq('c')}.example.com`
   await page.getByTestId('new-host').click()
-  await page.locator('.ant-modal-body .ant-select').first().click()
+  await page.locator('.ant-drawer-body .ant-select').first().click()
   await page.locator('.ant-select-item-option').first().waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('.ant-select-item-option').first().click()
   await page.getByPlaceholder('如 app.example.com').fill(domain)
   await page.getByPlaceholder('例如 127.0.0.1:8080').fill('127.0.0.1:8080')
-  await page.locator('.ant-modal-footer button.ant-btn-primary').click()
+  await page.locator('.ant-drawer-footer button.ant-btn-primary').click()
   // 等待新建弹窗关闭，确认进入列表
   await expect(page.getByRole('dialog', { name: '新建域名转发' })).toBeHidden({ timeout: 15_000 })
   await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible({ timeout: 15_000 })

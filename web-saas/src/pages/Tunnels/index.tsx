@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   PageContainer,
   ProTable,
-  ModalForm,
+  DrawerForm,
   ProFormSelect,
   ProFormDigit,
   ProFormText,
@@ -37,6 +37,7 @@ import {
 } from '@/services/tunnel'
 import { fetchClients } from '@/services/auth'
 import type { NpsClient } from '@/services/types'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 const modeLabel = Object.fromEntries(TUNNEL_MODES.map((m) => [m.value, m.label]))
 
@@ -61,7 +62,7 @@ export default function TunnelsPage() {
   const [clients, setClients] = useState<NpsClient[]>([])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Tunnel | null>(null)
-  const [formKey, setFormKey] = useState(0) // 每次打开 +1,强制 ModalForm 重建以应用新的 initialValues
+  const [formKey, setFormKey] = useState(0) // 每次打开 +1,强制 DrawerForm 重建以应用新的 initialValues
 
   useEffect(() => {
     fetchClients({ offset: 0, limit: 100 }).then((r) => setClients(r.list))
@@ -385,13 +386,13 @@ export default function TunnelsPage() {
         ]}
       />
 
-      <ModalForm<TunnelFormValues>
+      <DrawerForm<TunnelFormValues>
         key={formKey}
         title={editing ? `编辑隧道 #${editing.id}` : '新建隧道'}
         open={open}
         onOpenChange={setOpen}
-        width={560}
-        modalProps={{ destroyOnClose: true }}
+        width={DRAWER_WIDTH}
+        drawerProps={{ destroyOnClose: true }}
         initialValues={editing ? toFormValues(editing) : createDefaults}
         onFinish={submit}
         submitter={{ searchConfig: { submitText: editing ? '保存' : '创建' } }}
@@ -499,7 +500,7 @@ export default function TunnelsPage() {
             },
           ]}
         />
-      </ModalForm>
+      </DrawerForm>
     </PageContainer>
   )
 }

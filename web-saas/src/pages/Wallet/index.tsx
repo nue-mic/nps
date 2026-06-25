@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { PageContainer, ProCard, StatisticCard, ProTable, type ProColumns } from '@ant-design/pro-components'
-import { Button, App as AntApp, Modal, InputNumber, Space, Tag, Radio, Alert } from 'antd'
+import { Button, App as AntApp, Drawer, InputNumber, Space, Tag, Radio, Alert } from 'antd'
 import { WalletOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { fetchWallet, recharge, type WalletTx } from '@/services/wallet'
 import { payOrder, simulatePay, yuan, PAY_CHANNEL_LABEL } from '@/services/commerce'
 import { fetchPublicSettings, FEATURE, featureOn, type PublicSettings } from '@/services/admin'
+import { DRAWER_WIDTH } from '@/constants/ui'
 
 const txType: Record<string, { c: string; t: string }> = {
   recharge: { c: 'green', t: '充值' },
@@ -143,7 +144,7 @@ export default function WalletPage() {
         />
       </ProCard>
 
-      <Modal title="账户充值" open={open} onCancel={() => setOpen(false)} footer={null} destroyOnClose>
+      <Drawer title="账户充值" open={open} onClose={() => setOpen(false)} destroyOnClose width={DRAWER_WIDTH}>
         <Space direction="vertical" style={{ width: '100%' }} size="large">
           <div>
             <span style={{ marginRight: 8 }}>充值金额(元)：</span>
@@ -184,7 +185,7 @@ export default function WalletPage() {
             立即充值 ¥{amount}
           </Button>
         </Space>
-      </Modal>
+      </Drawer>
     </PageContainer>
   )
 }
