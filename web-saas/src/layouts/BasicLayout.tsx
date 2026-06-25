@@ -15,6 +15,7 @@ import {
   GlobalOutlined,
   WalletOutlined,
   CustomerServiceOutlined,
+  AppstoreOutlined,
 } from '@ant-design/icons'
 import { Dropdown, Avatar } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -32,6 +33,7 @@ function buildMenu(isAdmin: boolean, pub: PublicSettings) {
     ...(featureOn(pub, FEATURE.purchase) ? [{ path: '/store', name: '购买套餐', icon: <ShopOutlined /> }] : []),
     { path: '/wallet', name: '我的钱包', icon: <WalletOutlined /> },
     { path: '/orders', name: '我的订单', icon: <ProfileOutlined /> },
+    { path: '/packages', name: '我的套餐', icon: <AppstoreOutlined /> },
     ...(featureOn(pub, FEATURE.redeem) ? [{ path: '/redeem', name: '激活码激活', icon: <GiftOutlined /> }] : []),
     ...(featureOn(pub, FEATURE.ticket) ? [{ path: '/tickets', name: '在线客服', icon: <CustomerServiceOutlined /> }] : []),
     { path: '/tutorial', name: '使用教程', icon: <ReadOutlined /> },

@@ -88,7 +88,7 @@ test('全部页面渲染巡检：23 路由无 JS 异常 / 无白屏 / 不被踢�
 
   const routes = [
     '/dashboard', '/instances', '/tunnels', '/hosts', '/store', '/wallet',
-    '/orders', '/redeem', '/tickets', '/account', '/tutorial',
+    '/orders', '/packages', '/redeem', '/tickets', '/account', '/tutorial',
     '/admin/products', '/admin/orders', '/admin/codes', '/admin/channels',
     '/admin/servers', '/admin/users', '/admin/tickets', '/admin/settings', '/admin/audit',
   ]

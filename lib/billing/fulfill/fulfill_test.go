@@ -164,3 +164,71 @@ func TestApplyNoClientFails(t *testing.T) {
 		t.Fatalf("expected ErrNoClient, got %v", err)
 	}
 }
+
+func poolBindProduct() *billing.Product {
+	ent := billing.Entitlements{MaxTunnels: 5, RateLimitBps: 2097152, FlowQuotaBytes: 53687091200, MaxConnections: 50}
+	return &billing.Product{ID: 9, Name: "pool 套餐", Type: "subscription", ProvisionMode: "pool_bind", DurationDays: 30, Entitlements: ent.JSON()}
+}
+
+func TestApplyPoolBindCreatesUnboundPackageWithoutApplying(t *testing.T) {
+	db := newTestDB(t)
+	defer db.Close()
+	store := newFakeStore()
+	store.users[1] = &file.User{Id: 1, Username: "u1"}
+	store.clients[1] = &file.Client{Id: 1, OwnerUserID: 1}
+	now := time.Unix(1_700_000_000, 0)
+
+	if _, err := Apply(db, store, Request{UserID: 1, Product: poolBindProduct(), Source: "order", SourceRef: "PB1", Now: now}); err != nil {
+		t.Fatalf("apply pool_bind: %v", err)
+	}
+	// 入池：实例不应被套用任何权益。
+	if c := store.clients[1]; c.ExpireAt != 0 || c.MaxTunnelNum != 0 || c.Status {
+		t.Fatalf("pool_bind 不应立即套到实例: %+v", c)
+	}
+	var pkgs []billing.UserPackage
+	db.Where("user_id = ?", 1).Find(&pkgs)
+	if len(pkgs) != 1 || pkgs[0].Status != "unbound" {
+		t.Fatalf("应创建 1 条 unbound 套餐, got %+v", pkgs)
+	}
+}
+
+func TestBindUserPackageAppliesAndIsOneShot(t *testing.T) {
+	db := newTestDB(t)
+	defer db.Close()
+	store := newFakeStore()
+	store.users[1] = &file.User{Id: 1, Username: "u1"}
+	store.clients[1] = &file.Client{Id: 1, OwnerUserID: 1}
+	store.clients[2] = &file.Client{Id: 2, OwnerUserID: 2} // 他人实例
+	now := time.Unix(1_700_000_000, 0)
+
+	prod := poolBindProduct()
+	if err := db.Create(prod).Error; err != nil { // BindUserPackage 绑定时按 ProductID 读库
+		t.Fatalf("seed product: %v", err)
+	}
+	if _, err := Apply(db, store, Request{UserID: 1, Product: prod, Source: "order", SourceRef: "PB2", Now: now}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	var pkg billing.UserPackage
+	db.Where("user_id = ?", 1).First(&pkg)
+
+	// 绑定到他人实例 → 拒绝。
+	if _, err := BindUserPackage(db, store, 1, int(pkg.ID), 2, now); err != ErrPackageForbidden {
+		t.Fatalf("绑定他人实例应 ErrPackageForbidden, got %v", err)
+	}
+	// 绑定到自有实例 → 套用权益 + 标记 bound。
+	bound, err := BindUserPackage(db, store, 1, int(pkg.ID), 1, now)
+	if err != nil {
+		t.Fatalf("bind: %v", err)
+	}
+	if bound.Status != "bound" || bound.BoundClientID == nil || *bound.BoundClientID != 1 {
+		t.Fatalf("套餐应标记 bound→client1: %+v", bound)
+	}
+	c := store.clients[1]
+	if c.ExpireAt != now.Unix()+30*86400 || c.MaxTunnelNum != 5 || c.RateLimit != 2097152 || !c.Status {
+		t.Fatalf("绑定后权益未套到实例: %+v", c)
+	}
+	// 再次绑定 → 不可绑定。
+	if _, err := BindUserPackage(db, store, 1, int(pkg.ID), 1, now); err != ErrPackageNotBindable {
+		t.Fatalf("重复绑定应 ErrPackageNotBindable, got %v", err)
+	}
+}
