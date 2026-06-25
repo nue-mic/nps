@@ -500,7 +500,7 @@ func (a *App) managementContractState(c Context) managementContractState {
 		),
 		features: ManagementFeatures{
 			AllowUserLogin:          cfg.Feature.AllowUserLogin,
-			AllowUserRegister:       cfg.Feature.AllowUserRegister,
+			AllowUserRegister:       selfRegisterEnabled(cfg),
 			AllowFlowLimit:          cfg.Feature.AllowFlowLimit,
 			AllowRateLimit:          cfg.Feature.AllowRateLimit,
 			AllowTimeLimit:          cfg.Feature.AllowTimeLimit,
@@ -1065,7 +1065,8 @@ func (a *App) CreateSession(c Context) {
 func (a *App) RegisterAuthUser(c Context) {
 	setManagementNoStoreHeaders(c)
 	cfg := a.currentConfig()
-	if !cfg.Feature.AllowUserRegister {
+	// 自助注册：conf allow_user_register 为总闸，后台 feature_self_register 可在总闸开启时二次关闭。
+	if !selfRegisterEnabled(cfg) {
 		respondManagementErrorMessage(c, 403, "registration_disabled", "register is not allowed", nil)
 		return
 	}

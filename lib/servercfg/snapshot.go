@@ -14,6 +14,15 @@ type Snapshot struct {
 	Bridge   BridgeConfig
 	Proxy    ProxyConfig
 	P2P      P2PConfig
+	Saas     SaasConfig
+}
+
+// SaasConfig 是 SaaS 经销平台配置（nps.conf 的 saas_* 键）。
+type SaasConfig struct {
+	Enable   bool
+	Driver   string // sqlite|mysql|postgres
+	DSN      string
+	Currency string
 }
 
 type AppConfig struct {
@@ -293,8 +302,18 @@ func buildSnapshot(values map[string]any) *Snapshot {
 	cfg.Proxy = buildProxyConfig(r)
 
 	cfg.P2P = buildP2PConfig(r)
+	cfg.Saas = buildSaasConfig(r)
 
 	return cfg
+}
+
+func buildSaasConfig(r valueReader) SaasConfig {
+	return SaasConfig{
+		Enable:   r.boolDefault(true, "saas_enable"),
+		Driver:   r.stringDefault("sqlite", "saas_db_driver"),
+		DSN:      r.stringValue("saas_db_dsn"),
+		Currency: r.stringDefault("CNY", "saas_currency"),
+	}
 }
 
 func (r valueReader) stringValue(keys ...string) string {

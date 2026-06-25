@@ -159,6 +159,13 @@ func TestManagementDiscoveryAndAuthContract(t *testing.T) {
 		resp := httptest.NewRecorder()
 		req := httptest.NewRequest(request.method, request.path, nil)
 		handler.ServeHTTP(resp, req)
+		if request.method == http.MethodGet {
+			// 旧 SSR 页面已移除；GET 导航路径现由新版 SPA 接管，返回 index.html 外壳。
+			if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), "id=\"root\"") {
+				t.Fatalf("%s %s status = %d, want SPA shell (200)", request.method, request.path, resp.Code)
+			}
+			continue
+		}
 		if resp.Code != http.StatusNotFound {
 			t.Fatalf("%s %s status = %d, want 404", request.method, request.path, resp.Code)
 		}

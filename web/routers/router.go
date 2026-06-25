@@ -22,6 +22,7 @@ import (
 	webapi "github.com/djylb/nps/web/api"
 	"github.com/djylb/nps/web/framework"
 	webservice "github.com/djylb/nps/web/service"
+	"github.com/djylb/nps/web/spa"
 	"github.com/gin-gonic/gin"
 )
 
@@ -161,10 +162,18 @@ func buildEngineWithError(state *State) (http.Handler, error) {
 	engine.HandleMethodNotAllowed = false
 	engine.Use(gin.Recovery())
 	engine.Use(standaloneCORSMiddleware(state))
-	engine.NoRoute(unknownRouteHandler(cfg.Web.CloseOnNotFound))
+	// 新版 Ant Design Pro SPA 接管根路径 `/` 与前端路由；后端前缀(/api 等)不受影响。
+	// 严格反扫描模式(CloseOnNotFound)下 SPA 回退让位，保留断连行为。
+	engine.NoRoute(spa.Fallback(basePath, cfg.Web.CloseOnNotFound, unknownRouteHandler(cfg.Web.CloseOnNotFound)))
 	engine.NoMethod(unknownRouteHandler(cfg.Web.CloseOnNotFound))
 
 	engine.Static(joinBase(basePath, "/static"), filepath.Join(common.GetRunPath(), "web", "static"))
+	// 旧版设计稿/预览页保留在 /legacy 以便参考（非功能性后台）。
+	engine.Static(joinBase(basePath, "/legacy"), filepath.Join(common.GetRunPath(), "web", "static", "preview"))
+	// 支付回调与同步返回（公开，安全依赖通道验签 + 幂等）。
+	engine.GET(joinBase(basePath, "/pay/notify/:channel"), payNotifyHandler())
+	engine.POST(joinBase(basePath, "/pay/notify/:channel"), payNotifyHandler())
+	engine.GET(joinBase(basePath, "/pay/return/:channel"), payReturnHandler(basePath))
 	registerNodeRoutes(engine, state)
 
 	group := engine.Group(basePath)

@@ -78,6 +78,59 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 		app = &App{}
 	}
 	return []ActionSpec{
+		{Resource: "saas", Action: "overview", Method: http.MethodGet, Path: "/api/saas/me/overview", Protected: true, Handler: app.SaasMeOverview},
+		{Resource: "saas", Action: "storefront", Method: http.MethodGet, Path: "/api/saas/storefront", Protected: true, Handler: app.SaasStorefront},
+		{Resource: "saas", Action: "orders_list", Method: http.MethodGet, Path: "/api/saas/orders", Protected: true, Handler: app.SaasListOrders},
+		{Resource: "saas", Action: "orders_create", Method: http.MethodPost, Path: "/api/saas/orders", Protected: true, Handler: app.SaasCreateOrder},
+		{Resource: "saas", Action: "order_get", Method: http.MethodGet, Path: "/api/saas/orders/{id}", Protected: true, Handler: app.SaasGetOrder},
+		{Resource: "saas", Action: "order_pay", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/pay", Protected: true, Handler: app.SaasPayOrder},
+		{Resource: "saas", Action: "order_simulate_pay", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/simulate-pay", Protected: true, Handler: app.SaasSimulatePay},
+		{Resource: "saas_admin", Action: "products_list", Method: http.MethodGet, Path: "/api/saas/admin/products", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListProducts},
+		{Resource: "saas_admin", Action: "products_create", Method: http.MethodPost, Path: "/api/saas/admin/products", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateProduct},
+		{Resource: "saas_admin", Action: "groups_create", Method: http.MethodPost, Path: "/api/saas/admin/product-groups", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateGroup},
+		{Resource: "saas_admin", Action: "orders_list", Method: http.MethodGet, Path: "/api/saas/admin/orders", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListOrders},
+		// 账户自助 / 公共
+		{Resource: "saas", Action: "change_password", Method: http.MethodPost, Path: "/api/saas/me/change-password", Protected: true, Handler: app.SaasChangePassword},
+		{Resource: "saas", Action: "servers", Method: http.MethodGet, Path: "/api/saas/servers", Protected: true, Handler: app.SaasServers},
+		{Resource: "saas", Action: "public_settings", Method: http.MethodGet, Path: "/api/saas/public/settings", Protected: true, Handler: app.SaasPublicSettings},
+		{Resource: "saas", Action: "redeem_code", Method: http.MethodPost, Path: "/api/saas/codes/redeem", Protected: true, Handler: app.SaasRedeemCode},
+		// 管理端 P3-P6
+		{Resource: "saas_admin", Action: "settings_read", Method: http.MethodGet, Path: "/api/saas/admin/settings", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminGetSettings},
+		{Resource: "saas_admin", Action: "settings_update", Method: http.MethodPost, Path: "/api/saas/admin/settings", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminUpdateSettings},
+		{Resource: "saas_admin", Action: "product_update", Method: http.MethodPost, Path: "/api/saas/admin/products/{id}/actions/update", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminUpdateProduct},
+		{Resource: "saas_admin", Action: "product_delete", Method: http.MethodPost, Path: "/api/saas/admin/products/{id}/actions/delete", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminDeleteProduct},
+		{Resource: "saas_admin", Action: "codes_generate", Method: http.MethodPost, Path: "/api/saas/admin/code-batches", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminGenerateCodes},
+		{Resource: "saas_admin", Action: "batches_list", Method: http.MethodGet, Path: "/api/saas/admin/code-batches", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListBatches},
+		{Resource: "saas_admin", Action: "codes_list", Method: http.MethodGet, Path: "/api/saas/admin/codes", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListCodes},
+		{Resource: "saas_admin", Action: "servers_list", Method: http.MethodGet, Path: "/api/saas/admin/servers", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListServers},
+		{Resource: "saas_admin", Action: "server_create", Method: http.MethodPost, Path: "/api/saas/admin/servers", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateServer},
+		{Resource: "saas_admin", Action: "server_delete", Method: http.MethodPost, Path: "/api/saas/admin/servers/{id}/actions/delete", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminDeleteServer},
+		{Resource: "saas_admin", Action: "channels_list", Method: http.MethodGet, Path: "/api/saas/admin/channels", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListChannels},
+		{Resource: "saas_admin", Action: "channel_create", Method: http.MethodPost, Path: "/api/saas/admin/channels", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCreateChannel},
+		{Resource: "saas_admin", Action: "channel_delete", Method: http.MethodPost, Path: "/api/saas/admin/channels/{id}/actions/delete", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminDeleteChannel},
+		{Resource: "saas_admin", Action: "bulk_renew", Method: http.MethodPost, Path: "/api/saas/admin/users/actions/bulk-renew", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminBulkRenew},
+		{Resource: "saas_admin", Action: "audit_logs", Method: http.MethodGet, Path: "/api/saas/admin/audit-logs", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAuditLogs},
+		{Resource: "saas_admin", Action: "assign_package", Method: http.MethodPost, Path: "/api/saas/admin/users/{id}/actions/assign-package", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAssignPackage},
+		{Resource: "saas", Action: "gen_cert", Method: http.MethodPost, Path: "/api/saas/certs/self-signed", Protected: true, Handler: app.SaasGenerateSelfSignedCert},
+		// 钱包 / 签到（参考 sub2api 自助充值 + all-api-hub 签到）
+		{Resource: "saas", Action: "wallet", Method: http.MethodGet, Path: "/api/saas/wallet", Protected: true, Handler: app.SaasWallet},
+		{Resource: "saas", Action: "recharge", Method: http.MethodPost, Path: "/api/saas/wallet/recharge", Protected: true, Handler: app.SaasRecharge},
+		{Resource: "saas", Action: "pay_balance", Method: http.MethodPost, Path: "/api/saas/orders/{id}/actions/pay-balance", Protected: true, Handler: app.SaasPayOrderBalance},
+		{Resource: "saas", Action: "checkin_status", Method: http.MethodGet, Path: "/api/saas/checkin/status", Protected: true, Handler: app.SaasCheckinStatus},
+		{Resource: "saas", Action: "checkin", Method: http.MethodPost, Path: "/api/saas/checkin", Protected: true, Handler: app.SaasCheckin},
+		{Resource: "saas_admin", Action: "adjust_balance", Method: http.MethodPost, Path: "/api/saas/admin/users/{id}/actions/adjust-balance", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminAdjustBalance},
+		// 用量趋势（参考 sub2api 用量看板）
+		{Resource: "saas", Action: "usage_trend", Method: http.MethodGet, Path: "/api/saas/usage/trend", Protected: true, Handler: app.SaasUsageTrend},
+		// 工单 / 客服
+		{Resource: "saas", Action: "tickets_list", Method: http.MethodGet, Path: "/api/saas/tickets", Protected: true, Handler: app.SaasListTickets},
+		{Resource: "saas", Action: "ticket_create", Method: http.MethodPost, Path: "/api/saas/tickets", Protected: true, Handler: app.SaasCreateTicket},
+		{Resource: "saas", Action: "ticket_get", Method: http.MethodGet, Path: "/api/saas/tickets/{id}", Protected: true, Handler: app.SaasGetTicket},
+		{Resource: "saas", Action: "ticket_reply", Method: http.MethodPost, Path: "/api/saas/tickets/{id}/actions/reply", Protected: true, Handler: app.SaasReplyTicket},
+		{Resource: "saas", Action: "ticket_close", Method: http.MethodPost, Path: "/api/saas/tickets/{id}/actions/close", Protected: true, Handler: app.SaasCloseTicket},
+		{Resource: "saas_admin", Action: "tickets_list", Method: http.MethodGet, Path: "/api/saas/admin/tickets", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminListTickets},
+		{Resource: "saas_admin", Action: "ticket_get", Method: http.MethodGet, Path: "/api/saas/admin/tickets/{id}", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminGetTicket},
+		{Resource: "saas_admin", Action: "ticket_reply", Method: http.MethodPost, Path: "/api/saas/admin/tickets/{id}/actions/reply", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminReplyTicket},
+		{Resource: "saas_admin", Action: "ticket_close", Method: http.MethodPost, Path: "/api/saas/admin/tickets/{id}/actions/close", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminCloseTicket},
 		{Resource: "system", Action: "overview", Method: http.MethodGet, Path: "/api/system/overview", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() || scope.CanViewUsage() }), Handler: app.NodeOverview},
 		{Resource: "system", Action: "dashboard", Method: http.MethodGet, Path: "/api/system/dashboard", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.IsFullAccess() }), Handler: app.NodeDashboard},
 		{Resource: "system", Action: "registration", Method: http.MethodGet, Path: "/api/system/registration", Protected: true, Visible: nodeActionVisibleByScope(func(scope webservice.NodeAccessScope) bool { return scope.CanViewStatus() }), Handler: app.NodeRegistration},
@@ -383,7 +436,9 @@ func actionSpecEnabled(cfg *servercfg.Snapshot, spec ActionSpec) bool {
 func requiredFeatureEnabled(cfg *servercfg.Snapshot, feature RequiredFeature) bool {
 	switch feature {
 	case RequiredFeatureAllowUserRegister:
-		return cfg != nil && cfg.Feature.AllowUserRegister
+		// 与 RegisterAuthUser/discovery 对齐：conf allow_user_register 为总闸，
+		// 后台 feature_self_register 可二次关闭。保证 discovery 宣告与端点行为一致。
+		return selfRegisterEnabled(cfg)
 	default:
 		return true
 	}

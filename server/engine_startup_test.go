@@ -170,36 +170,58 @@ func TestBackgroundRuntimeLauncherStartSkipsMissingSteps(t *testing.T) {
 }
 
 func TestNewBackgroundRuntimeLauncherStartsLongLivedLoopsOnlyOnce(t *testing.T) {
+	// 长驻循环（bridgeEvents/registerCleanup）由 wrapBackgroundLoopStart 以 go+once 异步启动，
+	// 故需线程安全记录并等待其完成；初始化步骤（initRuntime/initDashboard）为同步执行。
+	var mu sync.Mutex
 	steps := make([]string, 0, 10)
+	add := func(s string) {
+		mu.Lock()
+		steps = append(steps, s)
+		mu.Unlock()
+	}
+
+	var loops sync.WaitGroup
+	loops.Add(2) // 两个长驻循环各应恰好启动一次
 
 	launcher := newBackgroundRuntimeLauncher(
-		func() {
-			steps = append(steps, "bridgeEvents")
-		},
-		func() {
-			steps = append(steps, "registerCleanup")
-		},
-		func() {
-			steps = append(steps, "initDashboard")
-		},
-		func() {
-			steps = append(steps, "initRuntime")
-		},
+		func() { add("bridgeEvents"); loops.Done() },
+		func() { add("registerCleanup"); loops.Done() },
+		func() { add("initDashboard") },
+		func() { add("initRuntime") },
 	)
 
 	launcher.Start()
 	launcher.Start()
+	loops.Wait() // 等待两个异步长驻循环各启动一次（若 once 失效被多启动，Done 会触发 panic）
 
-	want := []string{
-		"bridgeEvents",
-		"registerCleanup",
-		"initRuntime",
-		"initDashboard",
-		"initRuntime",
-		"initDashboard",
+	mu.Lock()
+	defer mu.Unlock()
+	count := func(name string) int {
+		n := 0
+		for _, s := range steps {
+			if s == name {
+				n++
+			}
+		}
+		return n
 	}
-	if !reflect.DeepEqual(steps, want) {
-		t.Fatalf("background runtime steps = %v, want %v", steps, want)
+	// 长驻循环只启动一次；初始化步骤随每次 Start 各执行一次（两次 Start = 两次）。
+	if c := count("bridgeEvents"); c != 1 {
+		t.Fatalf("bridgeEvents started %d times, want 1", c)
+	}
+	if c := count("registerCleanup"); c != 1 {
+		t.Fatalf("registerCleanup started %d times, want 1", c)
+	}
+	// 同步初始化步骤顺序确定：每次 Start 都是 initRuntime 先于 initDashboard。
+	var syncSteps []string
+	for _, s := range steps {
+		if s == "initRuntime" || s == "initDashboard" {
+			syncSteps = append(syncSteps, s)
+		}
+	}
+	wantSync := []string{"initRuntime", "initDashboard", "initRuntime", "initDashboard"}
+	if !reflect.DeepEqual(syncSteps, wantSync) {
+		t.Fatalf("sync init steps = %v, want %v", syncSteps, wantSync)
 	}
 }
 
