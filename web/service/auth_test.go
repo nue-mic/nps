@@ -1866,3 +1866,35 @@ func TestRefreshSessionIdentityPropagatesUnexpectedClientOwnerLookupError(t *tes
 		t.Fatalf("RefreshSessionIdentity() refreshed = %+v, want nil", refreshed)
 	}
 }
+
+func TestResolveStandaloneTokenIdentityRevokesAdminOnCredentialChange(t *testing.T) {
+	cfg := &servercfg.Snapshot{}
+	cfg.Web.Username = "admin"
+	cfg.Web.Password = "secret-pass"
+	cfg.Web.StandaloneTokenSecret = "static-secret" // 显式静态密钥：改密不会改签名密钥
+	cfg.Web.StandaloneTokenTTLSeconds = 3600
+
+	token, _, _, err := IssueStandaloneToken(cfg, newAdminIdentity(cfg, "password").Normalize(), time.Unix(100, 0))
+	if err != nil {
+		t.Fatalf("IssueStandaloneToken() error = %v", err)
+	}
+
+	// 凭证未变：解析通过。
+	if id, err := ResolveStandaloneTokenIdentity(cfg, DefaultPermissionResolver(), nil, token, time.Unix(200, 0)); err != nil || id == nil || !id.IsAdmin {
+		t.Fatalf("resolve unchanged: id=%+v err=%v", id, err)
+	}
+
+	// 改密码(静态密钥不变、令牌未过期)：旧 admin 令牌必须即时失效。
+	changed := *cfg
+	changed.Web.Password = "new-pass"
+	if id, err := ResolveStandaloneTokenIdentity(&changed, DefaultPermissionResolver(), nil, token, time.Unix(200, 0)); !errors.Is(err, ErrUnauthenticated) || id != nil {
+		t.Fatalf("resolve after password change: id=%+v err=%v, want ErrUnauthenticated", id, err)
+	}
+
+	// 改用户名同样即时失效。
+	renamed := *cfg
+	renamed.Web.Username = "root"
+	if _, err := ResolveStandaloneTokenIdentity(&renamed, DefaultPermissionResolver(), nil, token, time.Unix(200, 0)); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatalf("resolve after rename: err=%v, want ErrUnauthenticated", err)
+	}
+}

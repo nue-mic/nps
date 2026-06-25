@@ -94,6 +94,9 @@ func ProtectedActionCatalog(app *App) []ActionSpec {
 		{Resource: "saas", Action: "servers", Method: http.MethodGet, Path: "/api/saas/servers", Protected: true, Handler: app.SaasServers},
 		{Resource: "saas", Action: "public_settings", Method: http.MethodGet, Path: "/api/saas/public/settings", Protected: true, Handler: app.SaasPublicSettings},
 		{Resource: "saas", Action: "redeem_code", Method: http.MethodPost, Path: "/api/saas/codes/redeem", Protected: true, Handler: app.SaasRedeemCode},
+		// 我的套餐（pool_bind：买入池 → 绑定到自有实例）
+		{Resource: "saas", Action: "packages_list", Method: http.MethodGet, Path: "/api/saas/packages", Protected: true, Handler: app.SaasListPackages},
+		{Resource: "saas", Action: "package_bind", Method: http.MethodPost, Path: "/api/saas/packages/{id}/actions/bind", Protected: true, Handler: app.SaasBindPackage},
 		// 管理端 P3-P6
 		{Resource: "saas_admin", Action: "settings_read", Method: http.MethodGet, Path: "/api/saas/admin/settings", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminGetSettings},
 		{Resource: "saas_admin", Action: "settings_update", Method: http.MethodPost, Path: "/api/saas/admin/settings", Permission: webservice.PermissionManagementAdmin, Protected: true, Handler: app.SaasAdminUpdateSettings},

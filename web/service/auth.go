@@ -371,6 +371,15 @@ func ResolveStandaloneTokenIdentity(cfg *servercfg.Snapshot, resolver Permission
 	if err != nil {
 		return nil, err
 	}
+	// admin 令牌即时回收：与当前管理员凭证指纹比对，用户名/密码/TOTP 任一变更即视为吊销，
+	// 不必等令牌 TTL 到期。即便部署使用了显式静态的令牌密钥(改密不会改签名密钥)也能即时失效。
+	if identity != nil && identity.IsAdmin {
+		want := adminCredentialFingerprint(cfg)
+		got := sessionIdentityAttributeValue(identity, "admin_cred_fp")
+		if want == "" || !hmac.Equal([]byte(got), []byte(want)) {
+			return nil, ErrUnauthenticated
+		}
+	}
 	return RefreshSessionIdentity(identity, resolver, repo, now)
 }
 
@@ -470,9 +479,25 @@ func newAdminIdentity(cfg *servercfg.Snapshot, loginMode string) *SessionIdentit
 		IsAdmin:       true,
 		Roles:         []string{RoleAdmin},
 		Attributes: map[string]string{
-			"login_mode": loginMode,
+			"login_mode":    loginMode,
+			"admin_cred_fp": adminCredentialFingerprint(cfg),
 		},
 	}
+}
+
+// adminCredentialFingerprint 计算当前管理员凭证(用户名+密码+TOTP 密钥)的不可逆指纹。
+// 写入 admin 令牌后，ResolveStandaloneTokenIdentity 每次请求据此比对当前 config：
+// 凭证一旦变更指纹即失配，旧 admin 令牌立刻失效——实现 TTL 内的即时回收。
+func adminCredentialFingerprint(cfg *servercfg.Snapshot) string {
+	cfg = servercfg.Resolve(cfg)
+	if cfg == nil {
+		return ""
+	}
+	sum := sha256.Sum256([]byte("nps-admin-cred\x00" +
+		strings.TrimSpace(cfg.Web.Username) + "\x00" +
+		cfg.Web.Password + "\x00" +
+		strings.TrimSpace(cfg.Web.TOTPSecret)))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
 func userCredentialsMatch(user *file.User, password, totp string) bool {
