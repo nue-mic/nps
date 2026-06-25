@@ -59,7 +59,7 @@ jobs:
 
       - name: Trigger Update NPS OpenWRT
         run: |
-          curl -X POST https://api.github.com/repos/mia-clark/nps-openwrt/dispatches \
+          curl -X POST https://api.github.com/repos/nue-mic/nps-openwrt/dispatches \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${{ secrets.GH_PAT }}" \
             -d '{"event_type":"trigger-update"}'
@@ -67,7 +67,7 @@ jobs:
       - name: Trigger Sync to nps-mirror
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev_1.0'
         run: |
-          curl -X POST https://api.github.com/repos/mia-clark/nps-mirror/dispatches \
+          curl -X POST https://api.github.com/repos/nue-mic/nps-mirror/dispatches \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${{ secrets.GH_PAT }}" \
             -d '{
@@ -202,7 +202,7 @@ jobs:
 
       - name: Trigger Update NPS Client
         run: |
-          curl -X POST https://api.github.com/repos/mia-clark/npsclient/dispatches \
+          curl -X POST https://api.github.com/repos/nue-mic/npsclient/dispatches \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${{ secrets.GH_PAT }}" \
             -d '{"event_type":"trigger-update"}'
