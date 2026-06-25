@@ -234,9 +234,16 @@ func (ManualProvider) Create(cfg Config, in CreateInput) (*CreateResult, error) 
 }
 
 // VerifyCallback 对 manual 通道按共享密钥校验。
+// fail-closed：未配置共享密钥(epay_key 为空)时一律拒绝异步回调，
+// 杜绝「未鉴权回调凭空结算」——人工/测试支付应走受信且需登录的模拟支付端点，
+// 而非这条公开、无鉴权中间件的 /pay/notify 回调。
 func (ManualProvider) VerifyCallback(cfg Config, cb Callback) (*CallbackResult, error) {
 	params := cb.Params
-	if strings.TrimSpace(cfg.Key) != "" && strings.TrimSpace(params["token"]) != strings.TrimSpace(cfg.Key) {
+	key := strings.TrimSpace(cfg.Key)
+	if key == "" {
+		return &CallbackResult{Success: false}, fmt.Errorf("manual channel has no callback secret configured")
+	}
+	if strings.TrimSpace(params["token"]) != key {
 		return &CallbackResult{Success: false}, fmt.Errorf("manual token mismatch")
 	}
 	return &CallbackResult{

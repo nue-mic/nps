@@ -15,7 +15,8 @@ import (
 )
 
 // payNotifyHandler 处理第三方支付异步回调（如易支付）。验签通过且支付成功后结算订单并履约。
-// 该路由不在 /api 之下，也不走鉴权中间件——安全完全依赖支付通道验签 + 金额比对 + 幂等。
+// 该路由不在 /api 之下，也不走鉴权中间件——安全依赖：支付通道验签(manual 通道未配密钥时 fail-closed)
+// + SettleOrder 内的到账金额比对(拒绝少付) + paid 状态幂等。三者缺一不可。
 func payNotifyHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		channel := strings.ToLower(strings.TrimSpace(c.Param("channel")))
@@ -50,7 +51,7 @@ func payNotifyHandler() gin.HandlerFunc {
 			payNotifyFail(c, channel)
 			return
 		}
-		if err := billingfulfill.SettleOrder(billing.GlobalDB, file.GetDb(), res.OutTradeNo, channel, res.TradeNo, time.Now()); err != nil {
+		if err := billingfulfill.SettleOrder(billing.GlobalDB, file.GetDb(), res.OutTradeNo, channel, res.TradeNo, res.AmountCents, time.Now()); err != nil {
 			payNotifyFail(c, channel)
 			return
 		}

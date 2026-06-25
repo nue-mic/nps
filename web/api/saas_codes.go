@@ -54,17 +54,31 @@ func (a *App) SaasRedeemCode(c Context) {
 		return
 	}
 	now := common.TimeNow()
+	boundUID := userID
+	// 先原子认领：UPDATE ... WHERE status='unused' 仅一个并发请求能命中(RowsAffected==1)。
+	// 旧流程「先 Apply 发权益、后标记已用」无事务/无认领，两个用户可并发兑换同一码造成跨租户双花。
+	claim := db.Model(&billing.ActivationCode{}).Where("code = ? AND status = ?", code, "unused").
+		Updates(map[string]any{"status": "used", "bound_user_id": &boundUID, "redeemed_at": &now})
+	if claim.Error != nil {
+		respondManagementError(c, http.StatusInternalServerError, claim.Error)
+		return
+	}
+	if claim.RowsAffected == 0 {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "code_used", "激活码已被使用或已停用", nil)
+		return
+	}
+	db.Model(&billing.CodeBatch{}).Where("id = ?", ac.BatchID).UpdateColumn("used", gorm.Expr("used + 1"))
+
+	// 认领成功后再履约；履约失败则回滚认领与计数，使卡密可重试、不被白白消耗。
 	if _, err := billingfulfill.Apply(db, file.GetDb(), billingfulfill.Request{
 		UserID: userID, Product: &product, Source: "code", SourceRef: code, Operator: "redeem", Now: now,
 	}); err != nil {
+		db.Model(&billing.ActivationCode{}).Where("code = ?", code).
+			Updates(map[string]any{"status": "unused", "bound_user_id": nil, "redeemed_at": nil})
+		db.Model(&billing.CodeBatch{}).Where("id = ? AND used > 0", ac.BatchID).UpdateColumn("used", gorm.Expr("used - 1"))
 		respondManagementError(c, http.StatusInternalServerError, err)
 		return
 	}
-	// 标记已用 + 批次计数。
-	uid := userID
-	db.Model(&billing.ActivationCode{}).Where("code = ? AND status = ?", code, "unused").
-		Updates(map[string]any{"status": "used", "bound_user_id": &uid, "redeemed_at": &now})
-	db.Model(&billing.CodeBatch{}).Where("id = ?", ac.BatchID).UpdateColumn("used", gorm.Expr("used + 1"))
 	a.writeAudit(c, "code.redeem", "activation_code", code, map[string]any{"product_id": product.ID})
 	respondManagementData(c, http.StatusOK, map[string]any{"redeemed": true, "product_name": product.Name}, saasMeta(c))
 }

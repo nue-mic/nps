@@ -33,6 +33,12 @@ func (a *App) SaasGenerateSelfSignedCert(c Context) {
 	if !a.requireFeature(c, FeatureSelfCert) {
 		return
 	}
+	// 最小权限：仅登录的租户用户或管理员可生成证书，挡掉无 user_id 的 client-vkey 主体刷接口/投毒审计日志。
+	_, isUser := saasActorUserID(c)
+	if !isUser && !(c.Actor() != nil && c.Actor().IsAdmin) {
+		respondManagementErrorMessage(c, http.StatusForbidden, "user_required", "请登录后操作", nil)
+		return
+	}
 	var body genCertRequest
 	if !decodeCanonicalJSONObject(c, &body) {
 		return

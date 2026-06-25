@@ -85,6 +85,10 @@ func TestManualProvider(t *testing.T) {
 	if err != nil || !r.Success || r.AmountCents != 300 {
 		t.Fatalf("manual verify: %+v err=%v", r, err)
 	}
+	// fail-closed：未配置共享密钥时，即便带任意 token 也必须拒绝，杜绝未鉴权回调凭空结算。
+	if r3, err := (ManualProvider{}).VerifyCallback(Config{Channel: "manual"}, Callback{Params: map[string]string{"out_trade_no": "NPS002", "token": "anything", "money": "3.00"}}); err == nil || r3.Success {
+		t.Fatalf("expected manual verify fail-closed without key, got %+v err=%v", r3, err)
+	}
 }
 
 func TestGetProvider(t *testing.T) {

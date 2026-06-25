@@ -11,6 +11,13 @@ import (
 	"github.com/djylb/nps/lib/billing/payment"
 	"github.com/djylb/nps/lib/common"
 	"github.com/djylb/nps/lib/file"
+	"gorm.io/gorm"
+)
+
+// 服务端配额/防滥用上限（金额一律以「分」计）。
+const (
+	maxOrderQty      = 1000         // 单笔订单最大数量，防止 Qty 过大导致 金额整数溢出 / 脏数据
+	maxRechargeCents = 100000 * 100 // 单笔充值上限 ¥100000
 )
 
 // ---------- 公共辅助 ----------
@@ -97,6 +104,10 @@ func (a *App) SaasCreateOrder(c Context) {
 	if body.Qty <= 0 {
 		body.Qty = 1
 	}
+	if body.Qty > maxOrderQty {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "qty_too_large", "购买数量超出上限", nil)
+		return
+	}
 	db := saasDB()
 	var product billing.Product
 	if err := db.First(&product, body.ProductID).Error; err != nil || product.Status != 1 {
@@ -109,8 +120,47 @@ func (a *App) SaasCreateOrder(c Context) {
 		if !a.requireFeature(c, FeatureFreeTrial) {
 			return
 		}
+		// 免费试用：每账号每个试用品仅可领取一次，杜绝反复领取无限叠加到期/复活已停用实例。
+		var prior int64
+		db.Model(&billing.Order{}).
+			Where("user_id = ? AND product_id = ? AND status = ?", userID, product.ID, "paid").
+			Count(&prior)
+		if prior > 0 {
+			respondManagementErrorMessage(c, http.StatusBadRequest, "trial_claimed", "该免费试用每个账号仅可领取一次", nil)
+			return
+		}
 	} else {
 		if !a.requireFeature(c, FeaturePurchase) {
+			return
+		}
+	}
+	// 服务器范围校验：套餐若声明 server_scope，则所选服务器必须在范围内（防止跨范围领用「指定节点」套餐）。
+	if body.ServerID != nil {
+		ent := billing.ParseEntitlements(product.Entitlements)
+		if len(ent.ServerScope) > 0 {
+			inScope := false
+			for _, sid := range ent.ServerScope {
+				if sid == int64(*body.ServerID) {
+					inScope = true
+					break
+				}
+			}
+			if !inScope {
+				respondManagementErrorMessage(c, http.StatusBadRequest, "server_out_of_scope", "所选服务器不在该套餐允许范围内", nil)
+				return
+			}
+		}
+	}
+	// 库存：限量商品(Stock>=0)下单时原子预占，杜绝超卖；订单超时关闭时归还（见 background.go closeExpiredOrders）。
+	if product.Stock >= 0 {
+		dec := db.Model(&billing.Product{}).Where("id = ? AND stock > 0", product.ID).
+			UpdateColumn("stock", gorm.Expr("stock - 1"))
+		if dec.Error != nil {
+			respondManagementError(c, http.StatusInternalServerError, dec.Error)
+			return
+		}
+		if dec.RowsAffected == 0 {
+			respondManagementErrorMessage(c, http.StatusConflict, "out_of_stock", "该商品库存不足", nil)
 			return
 		}
 	}
@@ -131,12 +181,15 @@ func (a *App) SaasCreateOrder(c Context) {
 		CreatedAt:   now,
 	}
 	if err := db.Create(&order).Error; err != nil {
+		if product.Stock >= 0 { // 预占失败回滚库存
+			db.Model(&billing.Product{}).Where("id = ?", product.ID).UpdateColumn("stock", gorm.Expr("stock + 1"))
+		}
 		respondManagementError(c, http.StatusInternalServerError, err)
 		return
 	}
 	// 0 元订单直接结算开通，无需后续支付流程（与支付/模拟支付彻底解耦）。
 	if amount == 0 {
-		if err := billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, "free", "free-"+order.OrderNo, now); err != nil {
+		if err := billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, "free", "free-"+order.OrderNo, order.AmountCents, now); err != nil {
 			respondManagementError(c, http.StatusInternalServerError, err)
 			return
 		}
@@ -174,7 +227,12 @@ func (a *App) loadOwnedOrder(c Context, orderNo string) (*billing.Order, bool) {
 		respondManagementErrorMessage(c, http.StatusNotFound, "order_not_found", "order not found", nil)
 		return nil, false
 	}
-	if userID, ok := saasActorUserID(c); ok && order.UserID != userID {
+	// 显式门禁：非管理员必须能取到 user_id 且与订单属主一致。
+	// 旧写法 `if ok && order.UserID != userID` 在取不到 user_id 时会跳过校验，
+	// 导致 client-vkey / platform_user 等无 user_id 的已认证主体越权读他人订单，这里改为默认拒绝。
+	isAdmin := c.Actor() != nil && c.Actor().IsAdmin
+	userID, ok := saasActorUserID(c)
+	if !isAdmin && (!ok || order.UserID != userID) {
 		respondManagementErrorMessage(c, http.StatusForbidden, "forbidden", "not your order", nil)
 		return nil, false
 	}
@@ -273,7 +331,8 @@ func (a *App) SaasSimulatePay(c Context) {
 
 // markOrderPaidAndFulfill 是支付成功后的统一收口：置订单 paid、写支付流水、执行履约。
 func (a *App) markOrderPaidAndFulfill(order *billing.Order, channel, tradeNo string) error {
-	return billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, channel, tradeNo, common.TimeNow())
+	// 受信内部结算（模拟支付）：以订单金额作为已付金额，金额比对必然通过。
+	return billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, channel, tradeNo, order.AmountCents, common.TimeNow())
 }
 
 // settingGetter 返回一个从 Setting 表读取（去空白）配置值的闭包。

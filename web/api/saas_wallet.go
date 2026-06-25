@@ -62,6 +62,10 @@ func (a *App) SaasRecharge(c Context) {
 		respondManagementErrorMessage(c, http.StatusBadRequest, "amount_too_small", "充值金额至少 ¥1", nil)
 		return
 	}
+	if body.AmountCents > maxRechargeCents {
+		respondManagementErrorMessage(c, http.StatusBadRequest, "amount_too_large", "单次充值金额超出上限", nil)
+		return
+	}
 	now := common.TimeNow()
 	order := billing.Order{
 		OrderNo:     billing.NewOrderNo(now),
@@ -120,7 +124,7 @@ func (a *App) SaasPayOrderBalance(c Context) {
 		respondManagementError(c, http.StatusInternalServerError, err)
 		return
 	}
-	if err := billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, "balance", "balance-"+order.OrderNo, now); err != nil {
+	if err := billingfulfill.SettleOrder(saasDB(), file.GetDb(), order.OrderNo, "balance", "balance-"+order.OrderNo, order.AmountCents, now); err != nil {
 		_, _ = billing.CreditWallet(saasDB(), uid, order.AmountCents, "refund", order.OrderNo, "余额支付失败退款", now)
 		respondManagementError(c, http.StatusInternalServerError, err)
 		return

@@ -85,7 +85,12 @@ func (a *App) loadTicket(c Context, requireOwner bool) (*billing.Ticket, bool) {
 		return nil, false
 	}
 	if requireOwner {
-		if uid, ok := saasActorUserID(c); ok && t.UserID != uid {
+		// 显式门禁：非管理员必须能取到 user_id 且与工单属主一致。
+		// 旧写法 `if ok && t.UserID != uid` 在取不到 user_id 时(client-vkey / platform_user
+		// 等无 user_id 的已认证主体)会整体跳过校验，导致跨租户越权读/写，这里改为默认拒绝。
+		isAdmin := c.Actor() != nil && c.Actor().IsAdmin
+		uid, ok := saasActorUserID(c)
+		if !isAdmin && (!ok || t.UserID != uid) {
 			respondManagementErrorMessage(c, http.StatusForbidden, "forbidden", "无权访问该工单", nil)
 			return nil, false
 		}
